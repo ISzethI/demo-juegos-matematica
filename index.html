@@ -1,0 +1,4274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forja Numérica v3.0 — Roguelike de Cartas</title>
+
+  <!-- Google Fonts: Fredoka (títulos/números), Plus Jakarta Sans (UI), JetBrains Mono (fórmulas/marcadores) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. SISTEMA DE DISEÑO — LIMPIO, MODERNO Y DE ALTO CONTRASTE (CERO CRT)
+       ========================================================================= */
+    :root {
+      --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --c-red: #E63946;
+      --c-red-soft: #FEE2E2;
+      --c-blue: #2563EB;
+      --c-blue-soft: #DBEAFE;
+      --c-green: #059669;
+      --c-green-soft: #D1FAE5;
+      --c-amber: #D97706;
+      --c-amber-soft: #FEF3C7;
+
+      --ivory: #FFFDF9;
+      --paper: #FCFBF7;
+      --ink: #1E293B;
+      --ink-muted: #475569;
+
+      --gold: #F59E0B;
+      --gold-bright: #FBBF24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-ui);
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 1024px) {
+      body.in-game-lock {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    /* Fondos vibrantes y limpios con patrón geométrico SVG de rombos de baja opacidad */
+    body {
+      background-color: #083c2f;
+      background-image:
+        url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 2L42 22L22 42L2 22Z' fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1.2'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 50% 35%, #117058 0%, #083c2f 100%);
+      background-attachment: fixed;
+      transition: background-color 0.45s ease;
+    }
+
+    body.theme-shop {
+      background-color: #0c2442;
+      background-image:
+        url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 2L42 22L22 42L2 22Z' fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.2'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 50% 30%, #1a477a 0%, #0c2442 100%);
+    }
+
+    body.theme-boss {
+      background-color: #3d0b19;
+      background-image:
+        url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 2L42 22L22 42L2 22Z' fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.2'/%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 50% 30%, #7a1c34 0%, #3d0b19 100%);
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .font-display { font-family: var(--font-display); }
+    .font-mono { font-family: var(--font-mono); }
+
+    /* =========================================================================
+       2. BOTONES TÁCTILES 3D (ESTILO NINTENDO / ARCADE LIMPIO)
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-ui);
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    .btn:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-emerald {
+      background: #10B981;
+      color: #052E16;
+      box-shadow: 0 4px 0 #047857, 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+    .btn-emerald:active:not(:disabled) { box-shadow: 0 1px 0 #047857; }
+
+    .btn-gold {
+      background: #FBBF24;
+      color: #451A03;
+      box-shadow: 0 4px 0 #B45309, 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+    .btn-gold:active:not(:disabled) { box-shadow: 0 1px 0 #B45309; }
+
+    .btn-blue {
+      background: #3B82F6;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #1D4ED8, 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+    .btn-blue:active:not(:disabled) { box-shadow: 0 1px 0 #1D4ED8; }
+
+    .btn-red {
+      background: #EF4444;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #B91C1C, 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+    .btn-red:active:not(:disabled) { box-shadow: 0 1px 0 #B91C1C; }
+
+    .btn-purple {
+      background: #8B5CF6;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #5B21B6, 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+    .btn-purple:active:not(:disabled) { box-shadow: 0 1px 0 #5B21B6; }
+
+    .btn-ivory {
+      background: #FCFBF7;
+      color: #1E293B;
+      border: 2px solid #CBD5E1;
+      box-shadow: 0 4px 0 #94A3B8, 0 6px 14px rgba(0, 0, 0, 0.16);
+    }
+    .btn-ivory:active:not(:disabled) { box-shadow: 0 1px 0 #94A3B8; }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    }
+    .btn-glass:active:not(:disabled) { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 11px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.05rem; border-radius: 16px; }
+
+    /* =========================================================================
+       3. SUPERFICIES LIMPIAS DE LA MESA
+       ========================================================================= */
+    .surface-bar {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1.5px solid rgba(255, 255, 255, 0.20);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .surface-zone {
+      background: rgba(5, 28, 22, 0.28);
+      border: 2px dashed rgba(255, 255, 255, 0.24);
+      border-radius: 20px;
+    }
+
+    body.theme-boss .surface-zone {
+      background: rgba(38, 6, 16, 0.34);
+    }
+
+    /* =========================================================================
+       4. CARTAS TÁCTILES DE ALTO CONTRASTE (MARFIL + COLOR + FORMA + SHIMMER)
+       ========================================================================= */
+    .card {
+      position: relative;
+      width: 82px;
+      height: 116px;
+      border-radius: 14px;
+      background: var(--ivory);
+      color: var(--ink);
+      border: 4px solid var(--c-blue);
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.26), 0 10px 18px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+    }
+
+    @media (min-width: 1360px) {
+      .card { width: 92px; height: 128px; }
+    }
+
+    .card.card-sm {
+      width: 72px;
+      height: 102px;
+      border-radius: 12px;
+      border-width: 3.5px;
+    }
+
+    .card.card-mini {
+      width: 58px;
+      height: 82px;
+      border-radius: 10px;
+      border-width: 3px;
+      cursor: default;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18), 0 6px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-top {
+      height: 24px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.78rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .card-mini .card-top { height: 19px; font-size: 0.66rem; padding: 0 5px; }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 2px 4px;
+      background: var(--ivory);
+    }
+
+    .card-num {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 2.35rem;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+    }
+
+    .card-num.num-long { font-size: 1.85rem; }
+    .card-sm .card-num { font-size: 1.95rem; }
+    .card-sm .card-num.num-long { font-size: 1.55rem; }
+    .card-mini .card-num { font-size: 1.55rem; }
+    .card-mini .card-num.num-long { font-size: 1.2rem; }
+
+    .card-bonus {
+      margin-top: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      border: 1.5px solid #F59E0B;
+      color: #78350F;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.62rem;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .card-mini .card-bonus { font-size: 0.54rem; padding: 1px 4px; }
+
+    .card-bottom {
+      height: 7px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    /* Carta Forjada: borde dorado brillante + shimmer suave */
+    .card.is-forged {
+      border-color: #F59E0B !important;
+      box-shadow:
+        0 0 0 2px #FDE68A,
+        0 5px 0 #B45309,
+        0 10px 22px rgba(245, 158, 11, 0.38);
+    }
+
+    .card.is-forged::after {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.58) 50%, transparent 62%);
+      transform: translateX(-70%);
+      animation: shimmerSweep 3.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes shimmerSweep {
+      0%, 100% { transform: translateX(-75%); }
+      50%      { transform: translateX(75%); }
+    }
+
+    /* Carta Prisma: borde arcoíris limpio */
+    .card.is-prisma {
+      border: 4px solid transparent !important;
+      background:
+        linear-gradient(var(--ivory), var(--ivory)) padding-box,
+        linear-gradient(135deg, #E63946, #F59E0B, #059669, #2563EB, #9333EA, #E63946) border-box;
+      box-shadow:
+        0 5px 0 rgba(91, 33, 182, 0.35),
+        0 10px 22px rgba(147, 51, 234, 0.34);
+    }
+
+    /* Sello dorado en esquina */
+    .gold-seal-dot {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FBBF24;
+      border: 2px solid #92400E;
+      color: #451A03;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Estados de interacción en la mano */
+    .hand-card-slot {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .hand-card-slot:hover { z-index: 30 !important; }
+
+    .card.interactive:hover {
+      transform: translateY(-10px) scale(1.04);
+      box-shadow: 0 12px 0 rgba(15, 23, 42, 0.22), 0 18px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .card.state-connectable {
+      transform: translateY(-9px);
+      box-shadow:
+        0 0 0 3.5px #4ADE80,
+        0 8px 0 rgba(5, 150, 105, 0.35),
+        0 14px 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .card.state-dimmed {
+      opacity: 0.54;
+      filter: saturate(0.65);
+      transform: translateY(4px) scale(0.97);
+    }
+
+    .card.state-discard {
+      transform: translateY(-15px) rotate(-2.5deg);
+      box-shadow:
+        0 0 0 4px #EF4444,
+        0 10px 22px rgba(239, 68, 68, 0.45);
+    }
+
+    .card.state-forge-pick {
+      transform: translateY(-15px);
+      box-shadow:
+        0 0 0 4px #FBBF24,
+        0 10px 22px rgba(245, 158, 11, 0.5);
+    }
+
+    /* Halo dorado pulsante del Tutorial */
+    @keyframes tutorialHalo {
+      0%, 100% {
+        box-shadow: 0 0 0 4px #FBBF24, 0 0 22px rgba(251, 191, 36, 0.9);
+        transform: translateY(-8px) scale(1.04);
+      }
+      50% {
+        box-shadow: 0 0 0 7px #FEF08A, 0 0 34px rgba(251, 191, 36, 1);
+        transform: translateY(-14px) scale(1.07);
+      }
+    }
+
+    .tut-halo {
+      animation: tutorialHalo 1.15s ease-in-out infinite !important;
+      z-index: 35 !important;
+    }
+
+    .tut-btn-halo {
+      animation: tutorialBtnHalo 1.15s ease-in-out infinite !important;
+    }
+    @keyframes tutorialBtnHalo {
+      0%, 100% { box-shadow: 0 0 0 3px #FEF08A, 0 4px 0 #B45309, 0 0 20px rgba(251, 191, 36, 0.85); }
+      50%      { box-shadow: 0 0 0 6px #FEF08A, 0 4px 0 #B45309, 0 0 34px rgba(251, 191, 36, 1); }
+    }
+
+    /* =========================================================================
+       5. MODALES EDITORIALES / INDIE MODERNOS (LIMPIOS, MARFIL, ELÁSTICOS)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(6, 26, 22, 0.62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    @keyframes modalElasticIn {
+      0%   { opacity: 0; transform: scale(0.86) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .editorial-card {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 660px;
+      overflow: hidden;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.7);
+      animation: modalElasticIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      margin: auto;
+    }
+
+    .editorial-header {
+      padding: 18px 24px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .editorial-body {
+      padding: 22px 24px 24px;
+    }
+
+    .step-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .step-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.38);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .step-dot.active {
+      width: 24px;
+      background: #FFFFFF;
+    }
+
+    .diagram-box {
+      background: #F1F5F9;
+      border: 2px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       6. ANIMACIONES DE CASCADA, FLOTANTES Y JUICE
+       ========================================================================= */
+    @keyframes cardScoreJump {
+      0%   { transform: scale(1) translateY(0); }
+      35%  { transform: scale(1.18) translateY(-14px) rotate(-3deg); }
+      70%  { transform: scale(1.06) translateY(-4px) rotate(2deg); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    .anim-jump { animation: cardScoreJump 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    @keyframes jokerVibe {
+      0%   { transform: scale(1) rotate(0); }
+      35%  { transform: scale(1.14) translateY(-5px) rotate(-2deg); box-shadow: 0 0 22px rgba(251, 191, 36, 0.9); }
+      70%  { transform: scale(1.05) rotate(2deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .anim-joker { animation: jokerVibe 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    @keyframes popPulse {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    .anim-pop { animation: popPulse 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    @keyframes shakeNo {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-8px); }
+      40%      { transform: translateX(8px); }
+      60%      { transform: translateX(-5px); }
+      80%      { transform: translateX(5px); }
+    }
+    .anim-shake { animation: shakeNo 0.38s ease-in-out; }
+
+    @keyframes floatUp {
+      0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
+      20%  { opacity: 1; transform: translate(-50%, -10px) scale(1.12); }
+      80%  { opacity: 1; transform: translate(-50%, -32px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50px) scale(0.92); }
+    }
+    .floating-score {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #FFFDF9;
+      border: 2px solid currentColor;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      animation: floatUp 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes cardFloatIdle {
+      0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+      50%      { transform: translateY(-7px) rotate(var(--r, 0deg)); }
+    }
+    .logo-card-float {
+      animation: cardFloatIdle 3.2s ease-in-out infinite;
+    }
+
+    @keyframes lethalGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #FBBF24, 0 0 14px rgba(251, 191, 36, 0.6); }
+      50%      { box-shadow: 0 0 0 4px #FEF08A, 0 0 26px rgba(251, 191, 36, 0.95); }
+    }
+    .calc-lethal { animation: lethalGlow 1.2s ease-in-out infinite; }
+
+    /* =========================================================================
+       7. LAYOUT DE PANTALLAS (PORTADA, CIEGAS, JUEGO, TIENDA)
+       ========================================================================= */
+    .screen-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Portada */
+    .menu-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 18px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 20px;
+    }
+
+    .menu-card {
+      width: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+    }
+
+    @media (max-width: 640px) {
+      .menu-card { padding: 20px 16px; border-radius: 22px; }
+    }
+
+    .choice-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .choice-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .choice-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    @media (max-width: 768px) {
+      .choice-grid-3 { grid-template-columns: 1fr; }
+      .choice-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .choice-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .opt-card {
+      background: #FFFFFF;
+      border: 2.5px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 13px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .opt-card:hover:not(:disabled) { border-color: #94A3B8; transform: translateY(-2px); }
+    .opt-card.selected {
+      border-color: #059669;
+      background: #ECFDF5;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .opt-card:disabled { opacity: 0.6; cursor: not-allowed; background: #F8FAFC; }
+
+    /* Pantalla de Juego — Layout compacto sin scroll incómodo en 1366x768 */
+    .game-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 1024px) {
+      .game-shell {
+        height: 100vh;
+        min-height: 0;
+      }
+    }
+
+    /* Barra superior HUD */
+    .top-hud {
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(0, 0, 0, 0.30);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34D399 0%, #FBBF24 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Repisa de Comodines + Calculadora en Vivo */
+    .mid-top-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: stretch;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 960px) {
+      .mid-top-row { grid-template-columns: 1fr; }
+    }
+
+    .joker-shelf {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .joker-chip {
+      position: relative;
+      flex: 1;
+      min-width: 112px;
+      max-width: 185px;
+      height: 54px;
+      border-radius: 13px;
+      background: var(--ivory);
+      color: var(--ink);
+      border: 2.5px solid #CBD5E1;
+      padding: 6px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .joker-chip:hover { transform: translateY(-3px); z-index: 40; }
+
+    .joker-chip-empty {
+      flex: 1;
+      min-width: 92px;
+      height: 54px;
+      border-radius: 13px;
+      border: 2px dashed rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .joker-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      width: 220px;
+      background: #FCFBF7;
+      color: #1E293B;
+      border: 2px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 60;
+      text-align: left;
+    }
+    .joker-chip:hover .joker-popover,
+    .joker-chip:focus-within .joker-popover {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Calculadora en vivo */
+    .live-calc {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 310px;
+    }
+
+    .calc-pill {
+      padding: 6px 12px;
+      border-radius: 12px;
+      text-align: center;
+      min-width: 78px;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+    }
+    .calc-chips { background: #2563EB; color: #FFFFFF; }
+    .calc-mult  { background: #E63946; color: #FFFFFF; }
+    .calc-total { background: #FBBF24; color: #451A03; min-width: 88px; }
+
+    /* Barra guía flotante del Tutorial */
+    .tut-guide-bar {
+      background: #FEF3C7;
+      color: #451A03;
+      border: 2.5px solid #F59E0B;
+      border-radius: 16px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+    }
+
+    /* Zona de Cadena Central */
+    .chain-stage {
+      flex: 1;
+      min-height: 158px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chain-cards-row {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .chain-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .connector-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      background: #FFFDF9;
+      color: #1E293B;
+      border: 1.5px solid rgba(0, 0, 0, 0.15);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+
+    /* Zona de Mano y Acciones */
+    .hand-dock {
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hand-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 132px;
+      padding: 12px 4px 4px;
+    }
+
+    @media (min-width: 1100px) {
+      .hand-row { flex-wrap: nowrap; }
+    }
+
+    .action-dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .resource-counters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .res-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* Toast limpio */
+    .toast-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px);
+      z-index: 120;
+      background: #FCFBF7;
+      color: #0F172A;
+      border: 2.5px solid #F59E0B;
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Teclado numérico en modal de forja */
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .forge-slot-box {
+      width: 90px;
+      height: 120px;
+      border-radius: 14px;
+      border: 2.5px dashed #CBD5E1;
+      background: #F1F5F9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .forge-slot-box.filled {
+      border-style: solid;
+      border-color: #F59E0B;
+      background: #FEF3C7;
+      padding: 4px;
+    }
+
+    /* Pestañas de Guía Visual (?) */
+    .guide-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #E2E8F0;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .guide-tab {
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: #F1F5F9;
+      color: #475569;
+      font-weight: 800;
+      font-size: 0.82rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .guide-tab.active {
+      background: #059669;
+      color: #FFFFFF;
+    }
+
+    /* Scrollbar limpio */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.08); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.55); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas de confeti y chispas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Toast global -->
+  <div id="toast" class="toast-banner" role="status" aria-live="polite">
+    <span id="toast-icon">★</span>
+    <span id="toast-msg">Mensaje</span>
+  </div>
+
+  <!-- =========================================================================
+       PANTALLA 1: PORTADA LIMPIA Y ATRACTIVA
+       ========================================================================= -->
+  <section id="screen-menu" class="screen-wrap">
+    <div class="menu-container">
+      <!-- Logo flotante con cartas reales -->
+      <div style="text-align:center;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;">
+          <div class="card card-mini logo-card-float" style="--r:-8deg;border-color:#E63946;animation-delay:0s;">
+            <div class="card-top" style="background:#E63946;"><span>●</span><span>●</span></div>
+            <div class="card-body"><div class="card-num" style="color:#E63946;">6</div></div>
+            <div class="card-bottom" style="background:#E63946;"></div>
+          </div>
+          <div style="width:36px;height:36px;border-radius:50%;background:#FBBF24;color:#451A03;font-family:var(--font-mono);font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #B45309;">×</div>
+          <div class="card card-mini logo-card-float" style="--r:7deg;border-color:#059669;animation-delay:0.4s;">
+            <div class="card-top" style="background:#059669;"><span>■</span><span>■</span></div>
+            <div class="card-body"><div class="card-num" style="color:#059669;">4</div></div>
+            <div class="card-bottom" style="background:#059669;"></div>
+          </div>
+          <div style="font-size:1.4rem;font-weight:900;color:#FEF08A;">➔</div>
+          <div class="card card-mini is-forged logo-card-float" style="--r:-4deg;animation-delay:0.8s;">
+            <div class="card-top" style="background:linear-gradient(125deg,#E63946 48%,#FFFDF9 49%,#FFFDF9 51%,#059669 52%);"><span>●</span><span>■</span></div>
+            <div class="card-body">
+              <div class="card-num" style="color:#1E293B;">24</div>
+              <div class="card-bonus">×F</div>
+            </div>
+            <div class="card-bottom" style="background:#059669;"></div>
+          </div>
+        </div>
+
+        <h1 class="font-display" style="margin:0;font-size:clamp(2.4rem,6vw,3.6rem);line-height:1;letter-spacing:-0.02em;text-shadow:0 5px 0 rgba(0,0,0,0.22);">
+          FORJA <span style="color:#FBBF24;">NUMÉRICA</span>
+        </h1>
+        <p style="margin:8px auto 0;max-width:560px;font-size:1rem;color:#D1FAE5;font-weight:600;">
+          Arma cadenas de colores y números, fusiona cartas con cálculo mental y construye combos imparables.
+        </p>
+      </div>
+
+      <!-- Tarjeta editorial principal de portada -->
+      <div class="menu-card">
+        <!-- Botón estrella: Tutorial Interactivo -->
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
+          <button id="btn-menu-tutorial" type="button" class="btn btn-gold btn-lg" style="flex:1.4;min-width:250px;">
+            <span>★ Aprender a Jugar — Tutorial Interactivo</span>
+            <span id="badge-first-time" class="pill-tag hidden" style="background:#451A03;color:#FDE68A;">Recomendado</span>
+          </button>
+          <button id="btn-menu-play" type="button" class="btn btn-emerald btn-lg" style="flex:1;min-width:200px;">
+            ▶ Jugar Partida
+          </button>
+        </div>
+
+        <!-- Selector de Dificultad -->
+        <div style="margin-bottom:18px;">
+          <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748B;margin-bottom:8px;">
+            1. Rango de Números
+          </div>
+          <div class="choice-grid-2">
+            <button type="button" class="opt-card range-btn selected" data-range="10">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.98rem;color:#0F172A;">Estándar (2–10)</strong>
+                <span class="pill-tag" style="background:#D1FAE5;color:#065F46;">36 cartas</span>
+              </div>
+              <div style="font-size:0.8rem;color:#475569;margin-top:4px;">Tablas hasta el 10. Ideal para partidas rápidas.</div>
+            </button>
+            <button type="button" class="opt-card range-btn" data-range="12">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.98rem;color:#0F172A;">Avanzado (2–12)</strong>
+                <span class="pill-tag" style="background:#E2E8F0;color:#334155;">44 cartas</span>
+              </div>
+              <div style="font-size:0.8rem;color:#475569;margin-top:4px;">Tablas hasta el 12 y puntuaciones más altas.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de 3 Mazos -->
+        <div style="margin-bottom:20px;">
+          <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748B;margin-bottom:8px;">
+            2. Elige tu Mazo Inicial
+          </div>
+          <div id="menu-decks" class="choice-grid-3"></div>
+        </div>
+
+        <!-- Resumen de récords + botón guía visual -->
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:2px solid #E2E8F0;">
+          <div id="menu-records-strip" style="display:flex;flex-wrap:wrap;gap:14px;font-size:0.82rem;color:#475569;font-weight:700;"></div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-menu-rules" type="button" class="btn btn-ivory btn-sm">? Guía Visual</button>
+            <button id="btn-menu-records" type="button" class="btn btn-ivory btn-sm">🏆 Récords</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       PANTALLA 2: SELECCIÓN DE CIEGAS (POR ANTE)
+       ========================================================================= -->
+  <section id="screen-blinds" class="screen-wrap hidden">
+    <div style="max-width:1040px;margin:0 auto;padding:26px 18px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;">
+      <div class="surface-bar" style="padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <span id="blinds-ante-tag" class="pill-tag" style="background:#FBBF24;color:#451A03;">ANTE 1 DE 3</span>
+          <h2 class="font-display" style="margin:6px 0 2px;font-size:1.85rem;line-height:1.1;">Elige tu Próxima Ciega</h2>
+          <p style="margin:0;font-size:0.88rem;color:#D1FAE5;">Juega para ganar monedas y entrar a la Tienda, o salta una Ciega menor para cobrar un premio inmediato.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="pill-tag font-mono" style="background:#FEF3C7;color:#78350F;font-size:1rem;padding:8px 14px;">
+            💰 <span id="blinds-money">$4</span>
+          </div>
+          <button id="btn-blinds-deck" type="button" class="btn btn-glass btn-sm">🂠 Ver Mazo</button>
+          <button id="btn-blinds-rules" type="button" class="btn btn-glass btn-sm">? Reglas</button>
+          <button id="btn-blinds-menu" type="button" class="btn btn-red btn-sm">Menú</button>
+        </div>
+      </div>
+
+      <!-- Bonos acumulados por saltos -->
+      <div id="blinds-skip-pills" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+
+      <!-- 3 Tarjetas de Ciegas -->
+      <div id="blinds-grid" class="choice-grid-3"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       PANTALLA 3: MESA DE JUEGO PRINCIPAL
+       ========================================================================= -->
+  <section id="screen-game" class="screen-wrap hidden">
+    <div class="game-shell">
+
+      <!-- 1. BARRA SUPERIOR (HUD) -->
+      <header class="surface-bar top-hud">
+        <!-- Ante / Ciega + Jefe -->
+        <div style="display:flex;align-items:center;gap:10px;min-width:190px;">
+          <span id="hud-ante-pill" class="pill-tag font-mono" style="background:#FBBF24;color:#451A03;">ANTE 1/3</span>
+          <div>
+            <div id="hud-blind-title" class="font-display" style="font-size:1.12rem;font-weight:700;line-height:1.1;">Ciega Pequeña</div>
+            <div id="hud-boss-pill" class="hidden" style="font-size:0.74rem;color:#FDE68A;font-weight:700;margin-top:2px;"></div>
+          </div>
+        </div>
+
+        <!-- Barra de Meta de Puntos -->
+        <div style="flex:1;min-width:210px;max-width:420px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+            <span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#D1FAE5;">Meta de Puntos</span>
+            <span class="font-mono tabular" style="font-weight:800;font-size:0.95rem;">
+              <span id="hud-score" style="color:#FFFFFF;">0</span>
+              <span style="color:rgba(255,255,255,0.6);"> / </span>
+              <span id="hud-target" style="color:#FDE047;">120</span>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Dinero, Racha y Utilidades -->
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="pill-tag font-mono tabular" style="background:#FEF3C7;color:#78350F;font-size:0.9rem;padding:6px 12px;">
+            💰 <span id="hud-money">$4</span>
+          </div>
+          <div id="hud-streak-pill" class="pill-tag font-mono" style="background:rgba(255,255,255,0.16);color:#FFFFFF;font-size:0.8rem;padding:6px 11px;" title="3 aciertos seguidos activan Forja Caliente (+15 Fichas extra en cada forja)">
+            🔥 <span id="hud-streak-text">0/3</span>
+          </div>
+          <button id="btn-hud-deck" type="button" class="btn btn-glass btn-sm" title="Ver cartas restantes del mazo">
+            🂠 <span id="hud-deck-cnt" class="font-mono">28</span>
+          </button>
+          <button id="btn-hud-sound" type="button" class="btn btn-glass btn-sm" title="Activar/Silenciar sonido">🔊</button>
+          <button id="btn-hud-rules" type="button" class="btn btn-ivory btn-sm" title="Guía Visual de Reglas">? Reglas</button>
+          <button id="btn-hud-exit" type="button" class="btn btn-glass btn-sm" title="Opciones / Menú">☰</button>
+        </div>
+      </header>
+
+      <!-- Aviso prominente de Ciega Jefe (solo cuando hay jefe activo) -->
+      <div id="boss-alert-bar" class="hidden" style="background:#FFFDF9;color:#881337;border:2.5px solid #FB7185;border-radius:14px;padding:7px 14px;display:flex;align-items:center;gap:10px;font-size:0.84rem;font-weight:700;flex-shrink:0;">
+        <span class="pill-tag" style="background:#E11D48;color:#FFFFFF;">JEFE ACTIVO</span>
+        <span id="boss-alert-text"></span>
+      </div>
+
+      <!-- Barra guía del Tutorial (solo en prácticas 1 y 2) -->
+      <div id="tut-guide-bar" class="tut-guide-bar hidden">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span id="tut-guide-step" class="pill-tag font-mono" style="background:#451A03;color:#FDE68A;">PRÁCTICA 1</span>
+          <span id="tut-guide-msg" style="font-size:0.9rem;font-weight:700;line-height:1.3;"></span>
+        </div>
+        <button id="btn-tut-skip-bar" type="button" class="btn btn-ivory btn-sm" style="flex-shrink:0;">
+          Saltar tutorial
+        </button>
+      </div>
+
+      <!-- 2. REPISA DE COMODINES + CALCULADORA EN VIVO -->
+      <div class="mid-top-row">
+        <div class="surface-bar joker-shelf" aria-label="Comodines activos">
+          <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#FDE68A;writing-mode:horizontal-tb;padding-right:4px;flex-shrink:0;">
+            Comodines<br /><span id="hud-jokers-cnt" class="font-mono" style="font-size:0.86rem;color:#FFFFFF;">0/5</span>
+          </div>
+          <div id="jokers-row" style="display:flex;align-items:center;gap:8px;flex:1;"></div>
+        </div>
+
+        <!-- Calculadora Visual en Vivo -->
+        <div id="live-calc-box" class="surface-bar live-calc" aria-label="Calculadora de jugada actual">
+          <div id="calc-chips-box" class="calc-pill calc-chips">
+            <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;opacity:0.9;">FICHAS</div>
+            <div id="calc-chips" class="font-mono tabular" style="font-size:1.35rem;font-weight:800;line-height:1.1;">0</div>
+          </div>
+          <div class="font-display" style="font-size:1.4rem;font-weight:700;color:#FDE047;">×</div>
+          <div id="calc-mult-box" class="calc-pill calc-mult">
+            <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;opacity:0.9;">MULT</div>
+            <div id="calc-mult" class="font-mono tabular" style="font-size:1.35rem;font-weight:800;line-height:1.1;">0</div>
+          </div>
+          <div class="font-display" style="font-size:1.3rem;font-weight:700;color:#FFFFFF;">=</div>
+          <div id="calc-total-box" class="calc-pill calc-total">
+            <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;">PUNTOS</div>
+            <div id="calc-total" class="font-mono tabular" style="font-size:1.35rem;font-weight:800;line-height:1.1;">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. ZONA DE CADENA CENTRAL -->
+      <div id="chain-stage" class="surface-zone chain-stage">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="pill-tag" style="background:rgba(255,255,255,0.16);color:#FFFFFF;">ZONA DE CADENA</span>
+            <span id="chain-next-hint" style="font-size:0.8rem;color:#D1FAE5;font-weight:600;">Selecciona cartas de tu mano que coincidan en color o número.</span>
+          </div>
+          <button id="btn-clear-chain" type="button" class="btn btn-glass btn-sm hidden">↩ Devolver cartas</button>
+        </div>
+
+        <div id="chain-cards-row" class="chain-cards-row"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.76rem;color:rgba(255,255,255,0.75);font-weight:600;">
+          <span id="chain-sub-left">Haz clic en cualquier carta de la cadena para devolverla a la mano.</span>
+          <span id="chain-sub-right" class="font-mono" style="color:#FDE047;font-weight:800;"></span>
+        </div>
+      </div>
+
+      <!-- 4. MANO DEL JUGADOR Y BARRA DE ACCIONES -->
+      <div class="surface-bar hand-dock">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="mode-indicator" class="pill-tag" style="background:#10B981;color:#052E16;">Modo Cadena</span>
+            <span id="hand-count-txt" class="font-mono" style="font-size:0.78rem;color:#D1FAE5;font-weight:700;">Mano: 8/8</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-sort-color" type="button" class="btn btn-glass btn-sm">Ordenar por Color</button>
+            <button id="btn-sort-number" type="button" class="btn btn-glass btn-sm">Ordenar por Número</button>
+          </div>
+        </div>
+
+        <!-- Cartas de la mano -->
+        <div id="hand-row" class="hand-row"></div>
+
+        <!-- Contadores y Botones Principales -->
+        <div class="action-dock">
+          <div class="resource-counters">
+            <div class="res-badge">
+              <span>🃏 Jugadas:</span>
+              <strong id="hud-hands" class="font-mono tabular" style="color:#93C5FD;font-size:1rem;">3</strong>
+            </div>
+            <div class="res-badge">
+              <span>♻️ Descartes:</span>
+              <strong id="hud-discards" class="font-mono tabular" style="color:#FCA5A5;font-size:1rem;">3</strong>
+            </div>
+            <div class="res-badge">
+              <span>⚒ Forjas:</span>
+              <strong id="hud-forges" class="font-mono tabular" style="color:#FDE047;font-size:1rem;">3</strong>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;justify-content:flex-end;">
+            <button id="btn-play-chain" type="button" class="btn btn-blue" style="min-width:185px;">
+              ▶ JUGAR CADENA
+            </button>
+            <button id="btn-open-forge" type="button" class="btn btn-gold" style="min-width:155px;">
+              ⚒ FORJAR
+            </button>
+            <button id="btn-discard-mode" type="button" class="btn btn-red" style="min-width:140px;">
+              ✕ DESCARTAR
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       PANTALLA 4: TIENDA ROGUELIKE (AZUL ZAFIRO)
+       ========================================================================= -->
+  <section id="screen-shop" class="screen-wrap hidden">
+    <div style="max-width:1080px;margin:0 auto;padding:22px 16px 32px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:14px;">
+      <!-- Encabezado Tienda -->
+      <div class="surface-bar" style="padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <span class="pill-tag" style="background:#60A5FA;color:#0F172A;">ENTRE RONDAS</span>
+          <h2 class="font-display" style="margin:5px 0 0;font-size:1.95rem;">Tienda de la Forja</h2>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <div class="pill-tag font-mono tabular" style="background:#FEF3C7;color:#78350F;font-size:1.05rem;padding:8px 15px;">
+            💰 <span id="shop-money">$10</span>
+          </div>
+          <button id="btn-shop-reroll" type="button" class="btn btn-purple btn-sm">↻ Refrescar ($3)</button>
+          <button id="btn-shop-deck" type="button" class="btn btn-glass btn-sm">🂠 Ver Mazo</button>
+          <button id="btn-shop-next" type="button" class="btn btn-emerald">Siguiente Ciega →</button>
+        </div>
+      </div>
+
+      <!-- Tus Comodines (con venta al 50%) -->
+      <div class="surface-bar" style="padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#FDE68A;">
+            Tus Comodines (<span id="shop-owned-cnt">0/5</span>)
+          </span>
+          <span style="font-size:0.76rem;color:#BFDBFE;">Puedes vender comodines al 50% para liberar espacio</span>
+        </div>
+        <div id="shop-owned-row" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;"></div>
+      </div>
+
+      <!-- 3 Comodines en Oferta -->
+      <div>
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#93C5FD;margin-bottom:8px;">
+          Comodines Disponibles (Poderes Automáticos)
+        </div>
+        <div id="shop-jokers-grid" class="choice-grid-3"></div>
+      </div>
+
+      <!-- 2 Consumibles de Mazo -->
+      <div>
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#FDE68A;margin-bottom:8px;">
+          Mejoras y Consumibles de Mazo
+        </div>
+        <div id="shop-consumables-grid" class="choice-grid-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MODAL 1: POPUPS EDITORIALES DEL TUTORIAL (PASOS 1 A 5)
+       ========================================================================= -->
+  <div id="modal-tutorial" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card">
+      <div id="tut-header" class="editorial-header" style="background:#059669;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="tut-step-pill" class="pill-tag font-mono" style="background:rgba(255,255,255,0.22);color:#FFFFFF;">PASO 1 DE 5</span>
+          <div id="tut-dots" class="step-dots"></div>
+        </div>
+        <button id="btn-tut-skip-modal" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#FFFFFF;font-weight:700;font-size:0.78rem;padding:6px 12px;border-radius:999px;cursor:pointer;">
+          Saltar tutorial
+        </button>
+      </div>
+
+      <div class="editorial-body">
+        <h2 id="tut-title" class="font-display" style="margin:0 0 12px;font-size:1.7rem;color:#0F172A;line-height:1.15;"></h2>
+        <div id="tut-content"></div>
+        <div id="tut-actions" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: PANEL DE FORJA SIN FRICCIÓN (ELEGIR CARTAS + OPERADOR + INPUT)
+       ========================================================================= -->
+  <div id="modal-forge" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="forge-editorial-card" class="editorial-card" style="max-width:620px;">
+      <div class="editorial-header" style="background:linear-gradient(90deg,#D97706,#F59E0B);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:1.35rem;">⚒</span>
+          <div>
+            <div class="font-display" style="font-size:1.25rem;font-weight:700;line-height:1;">Mesa de Forja Matemática</div>
+            <div style="font-size:0.76rem;opacity:0.95;font-weight:600;margin-top:2px;">Fusiona 2 cartas en 1 carta bicolor con bono especial</div>
+          </div>
+        </div>
+        <button id="btn-forge-close" type="button" style="background:rgba(0,0,0,0.2);border:none;color:#FFFFFF;font-weight:800;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:1rem;">✕</button>
+      </div>
+
+      <div class="editorial-body" style="padding:18px 22px 20px;">
+        <!-- Selector visual de cartas de la mano (si faltan por elegir en Slot A / Slot B) -->
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:#64748B;">1. Elige 2 cartas de tu mano</span>
+            <span id="forge-hot-tag" class="pill-tag hidden" style="background:#FFEDD5;color:#C2410C;">🔥 Forja Caliente: +15F extra</span>
+          </div>
+          <div id="forge-hand-picker" style="display:flex;gap:8px;overflow-x:auto;padding:6px 4px;background:#F1F5F9;border-radius:14px;border:2px solid #E2E8F0;justify-content:center;flex-wrap:wrap;"></div>
+        </div>
+
+        <!-- Ecuación visual: [Slot A] [Operadores] [Slot B] -->
+        <div class="diagram-box" style="padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <!-- Slot A -->
+            <div id="forge-slot-a" class="forge-slot-box" title="Clic para quitar Carta A">
+              <span style="font-size:0.72rem;font-weight:800;color:#64748B;">CARTA A</span>
+              <span style="font-size:1.3rem;color:#94A3B8;">+</span>
+            </div>
+
+            <!-- Centro: Intercambiar + 4 Operadores -->
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+              <button id="btn-forge-swap" type="button" class="btn btn-ivory btn-sm" style="width:100%;font-size:0.74rem;">
+                ⇄ Intercambiar A ↔ B
+              </button>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;">
+                <button type="button" class="btn btn-blue forge-op-btn" data-op="add" style="padding:8px 14px;flex-direction:column;gap:1px;">
+                  <span class="font-mono" style="font-size:1.25rem;line-height:1;">+</span>
+                  <span style="font-size:0.62rem;opacity:0.9;">+15F</span>
+                </button>
+                <button type="button" class="btn btn-red forge-op-btn" data-op="sub" style="padding:8px 14px;flex-direction:column;gap:1px;">
+                  <span class="font-mono" style="font-size:1.25rem;line-height:1;">−</span>
+                  <span style="font-size:0.62rem;opacity:0.9;">+6M</span>
+                </button>
+                <button type="button" class="btn btn-gold forge-op-btn" data-op="mul" style="padding:8px 14px;flex-direction:column;gap:1px;">
+                  <span class="font-mono" style="font-size:1.25rem;line-height:1;">×</span>
+                  <span style="font-size:0.62rem;">A×B</span>
+                </button>
+                <button type="button" class="btn btn-emerald forge-op-btn" data-op="div" style="padding:8px 14px;flex-direction:column;gap:1px;">
+                  <span class="font-mono" style="font-size:1.25rem;line-height:1;">÷</span>
+                  <span style="font-size:0.62rem;">×2M $2</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Slot B -->
+            <div id="forge-slot-b" class="forge-slot-box" title="Clic para quitar Carta B">
+              <span style="font-size:0.72rem;font-weight:800;color:#64748B;">CARTA B</span>
+              <span style="font-size:1.3rem;color:#94A3B8;">+</span>
+            </div>
+          </div>
+
+          <!-- Vista previa del premio SIN revelar el resultado -->
+          <div id="forge-preview-banner" style="margin-top:12px;padding:9px 12px;border-radius:12px;background:#FFFFFF;border:2px solid #E2E8F0;text-align:center;font-size:0.84rem;font-weight:700;color:#334155;">
+            Elige 2 cartas y selecciona un operador (+, −, ×, ÷).
+          </div>
+        </div>
+
+        <!-- Zona de respuesta numérica + teclado táctil -->
+        <div id="forge-answer-area" class="hidden" style="margin-top:14px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;">
+            <span id="forge-eq-label" class="font-mono" style="font-size:1.75rem;font-weight:800;color:#0F172A;">6 × 4 =</span>
+            <input id="forge-input" type="text" inputmode="numeric" autocomplete="off" placeholder="?" style="width:120px;text-align:center;font-family:var(--font-mono);font-size:1.8rem;font-weight:800;padding:8px 12px;border-radius:14px;border:3px solid #2563EB;background:#FFFFFF;color:#0F172A;outline:none;" />
+          </div>
+          <div id="forge-error-msg" style="min-height:22px;text-align:center;font-size:0.88rem;font-weight:800;color:#DC2626;margin-bottom:8px;"></div>
+
+          <div class="numpad-grid" style="max-width:340px;margin:0 auto;">
+            <button type="button" class="btn btn-ivory numpad-key" data-d="7" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">7</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="8" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">8</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="9" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">9</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="4" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">4</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="5" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">5</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="6" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">6</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="1" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">1</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="2" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">2</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="3" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">3</button>
+            <button type="button" id="btn-forge-bksp" class="btn btn-red" style="padding:10px;">⌫</button>
+            <button type="button" class="btn btn-ivory numpad-key" data-d="0" style="padding:10px;font-family:var(--font-mono);font-size:1.1rem;">0</button>
+            <button type="button" id="btn-forge-submit" class="btn btn-emerald" style="padding:10px;">FORJAR ↵</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: GUÍA VISUAL CON PESTAÑAS (? REGLAS)
+       ========================================================================= -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:680px;">
+      <div class="editorial-header" style="background:#1D4ED8;">
+        <div class="font-display" style="font-size:1.35rem;font-weight:700;">? Guía Visual de Reglas</div>
+        <button id="btn-rules-close" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#FFFFFF;font-weight:800;width:34px;height:34px;border-radius:10px;cursor:pointer;">✕</button>
+      </div>
+      <div class="editorial-body" style="max-height:78vh;overflow-y:auto;">
+        <div class="guide-tabs">
+          <button type="button" class="guide-tab active" data-tab="chains">1. Cadenas</button>
+          <button type="button" class="guide-tab" data-tab="points">2. Puntos</button>
+          <button type="button" class="guide-tab" data-tab="forge">3. La Forja</button>
+          <button type="button" class="guide-tab" data-tab="jokers">4. Comodines y Jefes</button>
+        </div>
+        <div id="rules-tab-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: RECOMPENSA AL SUPERAR RONDA
+       ========================================================================= -->
+  <div id="modal-reward" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:460px;text-align:center;">
+      <div class="editorial-header" style="background:#059669;justify-content:center;">
+        <div class="font-display" style="font-size:1.5rem;font-weight:700;">🎉 ¡Ciega Superada!</div>
+      </div>
+      <div class="editorial-body">
+        <p id="reward-subtitle" style="margin:0 0 14px;font-weight:700;color:#047857;"></p>
+        <div id="reward-breakdown" class="diagram-box" style="text-align:left;display:flex;flex-direction:column;gap:8px;font-size:0.92rem;"></div>
+        <div style="margin-top:14px;padding:12px 16px;border-radius:14px;background:#ECFDF5;border:2px solid #10B981;display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:#065F46;">Total cobrado</strong>
+          <span id="reward-total" class="font-mono" style="font-size:1.5rem;font-weight:800;color:#059669;">+$7</span>
+        </div>
+        <button id="btn-reward-shop" type="button" class="btn btn-gold btn-lg" style="width:100%;margin-top:18px;">
+          Cobrar e ir a la Tienda →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 5: SELECTOR DE CARTA PARA CONSUMIBLES DE TIENDA
+       ========================================================================= -->
+  <div id="modal-deck-picker" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:780px;">
+      <div class="editorial-header" style="background:#7C3AED;">
+        <div>
+          <div id="picker-title" class="font-display" style="font-size:1.3rem;font-weight:700;">Elige una carta de tu mazo</div>
+          <div id="picker-sub" style="font-size:0.78rem;opacity:0.92;"></div>
+        </div>
+        <button id="btn-picker-cancel" type="button" class="btn btn-ivory btn-sm">Cancelar</button>
+      </div>
+      <div id="picker-grid" class="editorial-body" style="max-height:70vh;overflow-y:auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 6: VISOR DE MAZO RESTANTE
+       ========================================================================= -->
+  <div id="modal-deck" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:760px;">
+      <div class="editorial-header" style="background:#0F766E;">
+        <div>
+          <div class="font-display" style="font-size:1.3rem;font-weight:700;">🂠 Cartas de tu Mazo</div>
+          <div id="deck-modal-sub" style="font-size:0.78rem;opacity:0.9;"></div>
+        </div>
+        <button id="btn-deck-close" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#FFFFFF;font-weight:800;width:34px;height:34px;border-radius:10px;cursor:pointer;">✕</button>
+      </div>
+      <div id="deck-modal-body" class="editorial-body" style="max-height:72vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 7: RÉCORDS Y COLECCIÓN
+       ========================================================================= -->
+  <div id="modal-records" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:740px;">
+      <div class="editorial-header" style="background:#D97706;">
+        <div class="font-display" style="font-size:1.35rem;font-weight:700;">🏆 Tus Récords y Colección</div>
+        <button id="btn-records-close" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#FFFFFF;font-weight:800;width:34px;height:34px;border-radius:10px;cursor:pointer;">✕</button>
+      </div>
+      <div id="records-body" class="editorial-body" style="max-height:74vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 8: VICTORIA / DERROTA
+       ========================================================================= -->
+  <div id="modal-endgame" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:480px;text-align:center;">
+      <div id="end-header" class="editorial-header" style="background:#059669;justify-content:center;">
+        <div id="end-title" class="font-display" style="font-size:1.65rem;font-weight:700;">👑 ¡VICTORIA!</div>
+      </div>
+      <div class="editorial-body">
+        <p id="end-sub" style="margin:0 0 16px;color:#475569;font-weight:600;"></p>
+        <div class="choice-grid-2" style="margin-bottom:18px;">
+          <div class="diagram-box" style="padding:12px;">
+            <div style="font-size:0.7rem;font-weight:800;color:#64748B;text-transform:uppercase;">Mejor Jugada</div>
+            <div id="end-best" class="font-mono" style="font-size:1.4rem;font-weight:800;color:#2563EB;">0</div>
+          </div>
+          <div class="diagram-box" style="padding:12px;">
+            <div style="font-size:0.7rem;font-weight:800;color:#64748B;text-transform:uppercase;">Rondas Ganadas</div>
+            <div id="end-rounds" class="font-mono" style="font-size:1.4rem;font-weight:800;color:#059669;">0</div>
+          </div>
+          <div class="diagram-box" style="padding:12px;">
+            <div style="font-size:0.7rem;font-weight:800;color:#64748B;text-transform:uppercase;">Racha Máxima</div>
+            <div id="end-streak" class="font-mono" style="font-size:1.4rem;font-weight:800;color:#D97706;">0 🔥</div>
+          </div>
+          <div class="diagram-box" style="padding:12px;">
+            <div style="font-size:0.7rem;font-weight:800;color:#64748B;text-transform:uppercase;">Precisión Forja</div>
+            <div id="end-acc" class="font-mono" style="font-size:1.4rem;font-weight:800;color:#E63946;">100%</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btn-end-endless" type="button" class="btn btn-gold btn-lg hidden">∞ Continuar en Modo Infinito</button>
+          <button id="btn-end-retry" type="button" class="btn btn-emerald btn-lg">↺ Nueva Partida</button>
+          <button id="btn-end-menu" type="button" class="btn btn-ivory">Volver a la Portada</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 9: MENÚ DE PAUSA / SALIR (SIN confirm() NATIVO)
+       ========================================================================= -->
+  <div id="modal-exit" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="editorial-card" style="max-width:400px;text-align:center;">
+      <div class="editorial-header" style="background:#334155;justify-content:center;">
+        <div class="font-display" style="font-size:1.3rem;font-weight:700;">Opciones de Partida</div>
+      </div>
+      <div class="editorial-body" style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-exit-resume" type="button" class="btn btn-emerald">▶ Seguir Jugando</button>
+        <button id="btn-exit-tutorial" type="button" class="btn btn-gold">★ Repetir Tutorial Interactivo</button>
+        <button id="btn-exit-restart" type="button" class="btn btn-blue">↺ Reiniciar Partida Nueva</button>
+        <button id="btn-exit-menu" type="button" class="btn btn-ivory">Volver a la Portada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       LÓGICA COMPLETA DE FORJA NUMÉRICA v3.0
+       ========================================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. CONSTANTES: COLORES, MAZOS, 12 COMODINES, 4 JEFES, TIENDA
+         ----------------------------------------------------------------------- */
+      const SAVE_KEY = 'forja_numerica_v3_records';
+
+      const COLORS = {
+        red:   { id: 'red',   name: 'Rojo',     shape: '●', hex: '#E63946', soft: '#FEE2E2' },
+        blue:  { id: 'blue',  name: 'Azul',     shape: '▲', hex: '#2563EB', soft: '#DBEAFE' },
+        green: { id: 'green', name: 'Verde',    shape: '■', hex: '#059669', soft: '#D1FAE5' },
+        amber: { id: 'amber', name: 'Amarillo', shape: '◆', hex: '#D97706', soft: '#FEF3C7' },
+      };
+      const COLOR_KEYS = ['red', 'blue', 'green', 'amber'];
+
+      const OPERATORS = {
+        add: { id: 'add', sym: '+', name: 'Suma',           prize: '+15 Fichas extra',       tag: '+15F' },
+        sub: { id: 'sub', sym: '−', name: 'Resta',          prize: '+6 Mult plano',          tag: '+6M' },
+        mul: { id: 'mul', sym: '×', name: 'Multiplicación', prize: 'Número enorme (Fichas)', tag: '×F' },
+        div: { id: 'div', sym: '÷', name: 'División',       prize: '×2 Mult y +$2 monedas',  tag: '×2M $2' },
+      };
+
+      const DECKS = [
+        {
+          id: 'classic',
+          name: 'Mazo Clásico',
+          icon: '🃏',
+          badge: 'Equilibrado',
+          desc: '3 Jugadas, 3 Descartes y 3 Forjas por ronda. Perfecto para empezar.',
+        },
+        {
+          id: 'smith',
+          name: 'Mazo del Herrero',
+          icon: '⚒️',
+          badge: '+2 Forjas',
+          desc: 'Empiezas cada ronda con 5 usos de Forja para crear cartas bicolores enormes.',
+        },
+        {
+          id: 'composite',
+          name: 'Mazo Compuesto',
+          icon: '➗',
+          badge: 'Más Divisiones',
+          desc: 'Más múltiplos (4, 6, 8, 9, 10, 12) para conseguir divisiones exactas y ×2 Mult.',
+        },
+      ];
+
+      // 12 Comodines únicos y completamente funcionales
+      const JOKER_POOL = [
+        { id: 'iron_evens',     name: 'Pares de Hierro',    rarity: 'Común', cost: 4, icon: '🛡️', color: '#2563EB', desc: '+4 Mult por cada carta par en tu cadena.' },
+        { id: 'the_divisor',    name: 'El Divisor',         rarity: 'Épico', cost: 8, icon: '➗', color: '#059669', desc: 'Las cartas forjadas con ÷ se reactivan 1 vez extra.' },
+        { id: 'centurion',      name: 'Centenario',         rarity: 'Épico', cost: 8, icon: '👑', color: '#D97706', desc: '×3 Mult si juegas al menos una carta con valor ≥ 50.' },
+        { id: 'mult_five',      name: 'Múltiplo de 5',      rarity: 'Común', cost: 5, icon: '🪙', color: '#F59E0B', desc: '+$3 monedas por cada carta terminada en 0 o 5.' },
+        { id: 'rainbow',        name: 'Arcoíris',           rarity: 'Raro',  cost: 6, icon: '🌈', color: '#9333EA', desc: '+12 Mult si tu cadena incluye los 4 colores.' },
+        { id: 'master_smith',   name: 'Herrero Maestro',    rarity: 'Raro',  cost: 6, icon: '⚒️', color: '#EA580C', desc: '+10 Mult si usaste la Forja en esta ronda.' },
+        { id: 'climber',        name: 'Escalador',          rarity: 'Común', cost: 5, icon: '⛰️', color: '#0891B2', desc: '+20 Fichas por cada carta que tenga tu cadena.' },
+        { id: 'alchemist',      name: 'Alquimista',         rarity: 'Raro',  cost: 7, icon: '⚗️', color: '#7C3AED', desc: '+1 uso de Forja por ronda y +5 Mult por carta forjada.' },
+        { id: 'odd_sniper',     name: 'Francotirador Impar',rarity: 'Común', cost: 4, icon: '🎯', color: '#E63946', desc: '+25 Fichas por cada carta impar en tu cadena.' },
+        { id: 'double_echo',    name: 'Eco Doble',          rarity: 'Épico', cost: 8, icon: '🌀', color: '#4F46E5', desc: '×2 Mult si juegas una carta forjada 2+ veces (combinada).' },
+        { id: 'saver',          name: 'Ahorrador',          rarity: 'Raro',  cost: 6, icon: '🏦', color: '#16A34A', desc: '+2 Mult por cada $5 monedas que tengas ahorradas.' },
+        { id: 'long_chain',     name: 'Cadena Larga',       rarity: 'Raro',  cost: 7, icon: '⛓️', color: '#DC2626', desc: '×2 Mult si tu cadena tiene 5 o más cartas.' },
+      ];
+
+      // 4 Ciegas Jefe con aviso visible y efecto real
+      const BOSS_POOL = [
+        { id: 'odd_wall',      name: 'El Muro Impar',         desc: 'Solo las cartas impares suman Fichas (las pares conectan pero aportan 0).' },
+        { id: 'rusty_forge',   name: 'Forja Oxidada',         desc: 'El operador × está bloqueado durante esta ronda.' },
+        { id: 'color_alt',     name: 'Alternancia Cromática', desc: 'Cartas seguidas deben cambiar de color (empata número o usa bicolores/Prisma).' },
+        { id: 'short_hand',    name: 'Mano Corta',            desc: 'Solo puedes tener un máximo de 6 cartas en tu mano esta ronda.' },
+      ];
+
+      // Premios por saltar Ciega Pequeña o Grande
+      const SKIP_REWARDS = [
+        { id: 'gold8',      label: '+$8 Monedas',           icon: '💰', desc: 'Recibes $8 al instante.' },
+        { id: 'free_joker', label: 'Comodín Gratis',        icon: '🃏', desc: 'El primer Comodín de tu próxima Tienda costará $0.' },
+        { id: 'forges2',    label: '+2 Forjas Próx. Ronda', icon: '⚒️', desc: 'Empiezas la siguiente Ciega con +2 usos de Forja.' },
+      ];
+
+      // 4 Consumibles de Tienda (se ofrecen 2 por tienda)
+      const CONSUMABLE_POOL = [
+        { id: 'prisma',    name: 'Pintura Prisma',  cost: 4, icon: '★',  needsCard: true,  desc: 'Convierte 1 carta de tu mazo en Prisma (★): conecta con cualquier color.' },
+        { id: 'gold_seal', name: 'Sello Dorado',    cost: 4, icon: '🪙', needsCard: true,  desc: 'Añade un Sello Dorado a 1 carta de tu mazo: otorga +$3 al jugarse.' },
+        { id: 'duplicate', name: 'Duplicador',      cost: 3, icon: '📑', needsCard: true,  desc: 'Clona 1 carta de tu mazo (con todos sus bonos) y la añade permanentemente.' },
+        { id: 'anvil',     name: 'Yunque Portátil', cost: 6, icon: '⚒️', needsCard: false, desc: 'Aumenta permanentemente +1 uso de Forja al inicio de cada ronda.' },
+      ];
+
+      // Curva de puntajes para 3 Antes (9 rondas)
+      const ANTE_TARGETS = [
+        [120, 190, 290],
+        [450, 700, 1050],
+        [1500, 2250, 3300],
+      ];
+
+      /* -----------------------------------------------------------------------
+         2. PERSISTENCIA EN LOCALSTORAGE
+         ----------------------------------------------------------------------- */
+      function defaultSave() {
+        return {
+          tutorialDone: false,
+          bestHand: 0,
+          maxAnte: 0,
+          bestStreak: 0,
+          totalForgesOk: 0,
+          totalForgesAtt: 0,
+          gamesWon: 0,
+          gamesPlayed: 0,
+          discoveredJokers: [],
+        };
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          return raw ? { ...defaultSave(), ...JSON.parse(raw) } : defaultSave();
+        } catch (_) {
+          return defaultSave();
+        }
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(records));
+        } catch (_) {}
+      }
+
+      let records = loadSave();
+
+      /* -----------------------------------------------------------------------
+         3. AUDIO PROCEDURAL EN ESCALA PENTATÓNICA (WEB AUDIO API)
+         ----------------------------------------------------------------------- */
+      const Sound = (() => {
+        let ctx = null;
+
+        function ensure() {
+          if (!state.soundOn) return null;
+          try {
+            if (!ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) ctx = new AC();
+            }
+            if (ctx && ctx.state === 'suspended') ctx.resume();
+            return ctx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0, endFreq = null) {
+          const c = ensure();
+          if (!c) return;
+          try {
+            const t = c.currentTime + delay;
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(g);
+            g.connect(c.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          } catch (_) {}
+        }
+
+        const PENTATONIC = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+
+        return {
+          pick()    { tone(460, 0.05, 'triangle', 0.07, 0, 590); },
+          unpick()  { tone(360, 0.05, 'triangle', 0.06, 0, 250); },
+          btn()     { tone(520, 0.045, 'sine', 0.05, 0, 620); },
+          step(i)   {
+            const f = PENTATONIC[Math.min(i, PENTATONIC.length - 1)];
+            tone(f, 0.14, 'triangle', 0.10, 0);
+            tone(f * 1.5, 0.10, 'sine', 0.04, 0.02);
+          },
+          joker(i)  {
+            const f = PENTATONIC[Math.min(4 + i, PENTATONIC.length - 1)];
+            tone(f, 0.16, 'sine', 0.095, 0, f * 1.2);
+          },
+          forge()   {
+            tone(920, 0.09, 'square', 0.04, 0, 680);
+            tone(523.25, 0.22, 'triangle', 0.10, 0.03);
+            tone(659.25, 0.24, 'sine', 0.09, 0.09);
+            tone(1046.5, 0.34, 'sine', 0.10, 0.15);
+          },
+          impact(big) {
+            tone(140, 0.22, 'sawtooth', big ? 0.08 : 0.05, 0, 65);
+            tone(big ? 587.33 : 440, 0.26, 'triangle', 0.10, 0.04);
+            if (big) {
+              tone(783.99, 0.28, 'sine', 0.09, 0.10);
+              tone(1046.5, 0.36, 'sine', 0.10, 0.16);
+            }
+          },
+          error()   {
+            tone(200, 0.15, 'sawtooth', 0.07, 0, 145);
+            tone(145, 0.20, 'sawtooth', 0.065, 0.11, 100);
+          },
+          coin()    {
+            tone(987.77, 0.08, 'sine', 0.08, 0);
+            tone(1318.5, 0.16, 'sine', 0.09, 0.07);
+          },
+          win()     {
+            [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => tone(n, 0.28, 'triangle', 0.095, idx * 0.09));
+          },
+          lose()    {
+            [330, 293.7, 261.6, 196].forEach((n, idx) => tone(n, 0.25, 'sawtooth', 0.055, idx * 0.12));
+          },
+        };
+      })();
+
+      /* -----------------------------------------------------------------------
+         4. MOTOR DE PARTÍCULAS Y CONFETI
+         ----------------------------------------------------------------------- */
+      const FX = (() => {
+        const canvas = document.getElementById('fx-canvas');
+        const ctx = canvas.getContext('2d');
+        const particles = [];
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function burst(x, y, colors, count = 36, speed = 7.5) {
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = (0.35 + Math.random() * 0.85) * speed;
+            particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 2.6,
+              size: 4 + Math.random() * 5.5,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              life: 1,
+              decay: 0.017 + Math.random() * 0.018,
+              rot: Math.random() * 6.28,
+              vRot: (Math.random() - 0.5) * 0.26,
+            });
+          }
+        }
+
+        function loop() {
+          if (particles.length > 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+              const p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.21;
+              p.vx *= 0.985;
+              p.rot += p.vRot;
+              p.life -= p.decay;
+              if (p.life <= 0) {
+                particles.splice(i, 1);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.life);
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+              ctx.restore();
+            }
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+
+        return { burst };
+      })();
+
+      /* -----------------------------------------------------------------------
+         5. ESTADO GLOBAL DEL JUEGO
+         ----------------------------------------------------------------------- */
+      let uidCounter = 1;
+
+      const state = {
+        screen: 'menu',
+        selectedRange: 10,
+        selectedDeckId: 'classic',
+        soundOn: true,
+
+        // Progresión
+        ante: 1,
+        blindIdx: 0,
+        roundNum: 1,
+        endless: false,
+        bossOrder: [],
+        anteBlinds: [],
+        currentBoss: null,
+        skipBonuses: { freeJoker: false, extraForgesNext: 0 },
+
+        // Recursos
+        money: 4,
+        maxHands: 3,
+        maxDiscards: 3,
+        baseForges: 3,
+        handSize: 8,
+
+        // Ronda actual
+        targetScore: 120,
+        roundScore: 0,
+        handsLeft: 3,
+        discardsLeft: 3,
+        forgesLeft: 3,
+        forgesUsedRound: 0,
+        forgeStreak: 0,
+        bestRunStreak: 0,
+
+        // Cartas
+        masterDeck: [],
+        drawPile: [],
+        discardPile: [],
+        hand: [],
+        chain: [],
+        discardSel: new Set(),
+
+        // Estado del modal de Forja
+        forgeSlotA: null, // uid
+        forgeSlotB: null, // uid
+        forgeOp: null,    // 'add' | 'sub' | 'mul' | 'div'
+
+        // Comodines y Tienda
+        jokers: [],
+        shopJokers: [],
+        shopConsumables: [],
+        pendingConsumableIdx: null,
+
+        // Interacción
+        mode: 'chain', // 'chain' | 'discard'
+        isBusy: false,
+
+        // Tutorial Interactivo Guionado
+        tutorial: {
+          active: false,
+          stage: 0, // 0 off, 1..3 popups intro, 10 práctica 1, 4 popup forja, 20 práctica 2a (forjar), 21 práctica 2b (jugar bicolor), 5 popup tienda
+          forgedUid: null,
+          guidedUids: [], // [8●, 8▲, 10▲]
+          forgeHintUids: [], // [6■, 4◆]
+        },
+
+        // Estadísticas de partida
+        runStats: {
+          bestHand: 0,
+          roundsWon: 0,
+          forgesOk: 0,
+          forgesAtt: 0,
+        },
+      };
+
+      /* -----------------------------------------------------------------------
+         6. UTILIDADES DOM Y VISUALES
+         ----------------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function setTheme(theme) {
+        document.body.classList.remove('theme-shop', 'theme-boss');
+        if (theme === 'shop') document.body.classList.add('theme-shop');
+        if (theme === 'boss') document.body.classList.add('theme-boss');
+      }
+
+      function showScreen(name) {
+        state.screen = name;
+        ['menu', 'blinds', 'game', 'shop'].forEach((s) => {
+          $(`screen-${s}`).classList.toggle('hidden', s !== name);
+        });
+        document.body.classList.toggle('in-game-lock', name === 'game');
+      }
+
+      function openModal(id) { $(id).classList.remove('hidden'); }
+      function closeModal(id) { $(id).classList.add('hidden'); }
+      function closeAllModals() {
+        ['modal-tutorial', 'modal-forge', 'modal-rules', 'modal-reward', 'modal-deck-picker', 'modal-deck', 'modal-records', 'modal-endgame', 'modal-exit']
+          .forEach(closeModal);
+      }
+
+      let toastTimer = null;
+      function showToast(msg, icon = '★') {
+        $('toast-icon').textContent = icon;
+        $('toast-msg').textContent = msg;
+        const el = $('toast');
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      function spawnFloat(el, text, color = '#2563EB', fontSize = '0.95rem') {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const node = document.createElement('div');
+        node.className = 'floating-score';
+        node.style.left = `${rect.left + rect.width / 2}px`;
+        node.style.top = `${rect.top + 8}px`;
+        node.style.color = color;
+        node.style.fontSize = fontSize;
+        node.textContent = text;
+        document.body.appendChild(node);
+        setTimeout(() => node.remove(), 950);
+      }
+
+      function popEl(el) {
+        if (!el) return;
+        el.classList.remove('anim-pop');
+        void el.offsetWidth;
+        el.classList.add('anim-pop');
+      }
+
+      /* -----------------------------------------------------------------------
+         7. CARTAS, RENDERIZADO DE MINI-CARTAS Y REGLAS DE CONEXIÓN
+         ----------------------------------------------------------------------- */
+      function createCard(colorKey, value) {
+        return {
+          uid: `card_${uidCounter++}`,
+          value,
+          colors: [colorKey],
+          isPrisma: false,
+          goldSeal: false,
+          forged: false,
+          forgeDepth: 0,
+          ops: [],
+          lastOp: null,
+          bonusChips: 0,
+          bonusMult: 0,
+          multX: 1,
+          bonusMoney: 0,
+        };
+      }
+
+      function cloneCard(c) {
+        return {
+          ...c,
+          uid: `card_${uidCounter++}`,
+          colors: [...c.colors],
+          ops: [...c.ops],
+        };
+      }
+
+      function buildDeck(deckId, maxVal) {
+        const cards = [];
+        if (deckId === 'composite') {
+          const vals = maxVal === 12
+            ? [2, 3, 4, 4, 6, 6, 8, 8, 9, 10, 12, 12]
+            : [2, 3, 4, 4, 6, 6, 8, 8, 9, 10];
+          COLOR_KEYS.forEach((col) => vals.forEach((v) => cards.push(createCard(col, v))));
+        } else {
+          COLOR_KEYS.forEach((col) => {
+            for (let v = 2; v <= maxVal; v++) cards.push(createCard(col, v));
+          });
+        }
+        return cards;
+      }
+
+      function getConnectionInfo(prev, next) {
+        if (!prev) return { valid: true, label: '' };
+        const sameNum = prev.value === next.value;
+        const prisma = prev.isPrisma || next.isPrisma;
+        const sharedColors = prev.colors.filter((c) => next.colors.includes(c));
+        const sameColor = prisma || sharedColors.length > 0;
+
+        if (!sameNum && !sameColor) return { valid: false, label: '' };
+
+        // Regla Jefe: Alternancia Cromática
+        if (state.currentBoss && state.currentBoss.id === 'color_alt') {
+          if (!prisma) {
+            const bothMonoSame = prev.colors.length === 1 && next.colors.length === 1 && prev.colors[0] === next.colors[0];
+            if (bothMonoSame) return { valid: false, label: '' };
+            const introducesNewColor = next.colors.some((c) => !prev.colors.includes(c));
+            if (!introducesNewColor && !sameNum) return { valid: false, label: '' };
+          }
+        }
+
+        if (prisma) return { valid: true, label: '★ Prisma' };
+        if (sameNum) return { valid: true, label: `= ${next.value}` };
+        const colObj = COLORS[sharedColors[0]];
+        return { valid: true, label: `${colObj.shape} ${colObj.name}` };
+      }
+
+      function cardBonusLabel(card) {
+        const out = [];
+        if (card.bonusChips > 0) out.push(`+${card.bonusChips}F`);
+        if (card.bonusMult > 0) out.push(`+${card.bonusMult}M`);
+        if (card.multX > 1) out.push(`×${card.multX}M`);
+        if (card.bonusMoney > 0) out.push(`+$${card.bonusMoney}`);
+        return out.join(' ');
+      }
+
+      /** Genera HTML de una carta real (normal, sm o mini para diagramas) */
+      function buildCardHTML(card, size = 'normal', extraClasses = '') {
+        const sizeCls = size === 'sm' ? 'card-sm' : (size === 'mini' ? 'card-mini' : '');
+        const c0 = COLORS[card.colors[0]];
+        const c1 = card.colors[1] ? COLORS[card.colors[1]] : null;
+
+        let borderStyle = card.isPrisma ? '' : `border-color:${c0.hex};`;
+        let topBg = c0.hex;
+        let leftSym = c0.shape;
+        let rightSym = card.forged ? (OPERATORS[card.lastOp]?.sym || '⚒') : c0.shape;
+        let bottomBg = c1 ? c1.hex : c0.hex;
+        let numColor = card.isPrisma ? '#1E293B' : c0.hex;
+
+        if (card.isPrisma) {
+          topBg = 'linear-gradient(90deg,#E63946,#F59E0B,#059669,#2563EB)';
+          bottomBg = topBg;
+          leftSym = '★';
+          rightSym = card.forged ? (OPERATORS[card.lastOp]?.sym || '★') : '★';
+        } else if (c1) {
+          topBg = `linear-gradient(125deg,${c0.hex} 0%,${c0.hex} 48%,#FFFDF9 49%,#FFFDF9 51%,${c1.hex} 52%,${c1.hex} 100%)`;
+          leftSym = c0.shape;
+          rightSym = c1.shape;
+          numColor = '#1E293B';
+        }
+
+        const bonus = cardBonusLabel(card);
+        const longNum = String(card.value).length >= 3 ? 'num-long' : '';
+
+        return `
+          <div class="card ${sizeCls} ${card.forged ? 'is-forged' : ''} ${card.isPrisma ? 'is-prisma' : ''} ${extraClasses}" data-uid="${card.uid || ''}" style="${borderStyle}">
+            <div class="card-top" style="background:${topBg};">
+              <span>${leftSym}</span>
+              ${card.forgeDepth >= 2 ? `<span class="font-mono" style="font-size:0.58rem;background:rgba(0,0,0,0.5);padding:1px 4px;border-radius:5px;">×${card.forgeDepth}</span>` : ''}
+              <span>${rightSym}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-num ${longNum}" style="color:${numColor};">${card.value}</div>
+              ${bonus ? `<div class="card-bonus">${bonus}</div>` : ''}
+              ${card.goldSeal ? `<div class="gold-seal-dot" title="Sello Dorado: +$3 al jugarse">$</div>` : ''}
+            </div>
+            <div class="card-bottom" style="background:${bottomBg};"></div>
+          </div>
+        `;
+      }
+
+      function createCardElement(card, size = 'normal', extraClasses = '') {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildCardHTML(card, size, extraClasses).trim();
+        return tmp.firstElementChild;
+      }
+
+      /** Crea una mini-carta rápida para diagramas del tutorial y guía visual */
+      function miniCard(colorKey, val, opts = {}) {
+        const c = createCard(colorKey, val);
+        if (opts.secondColor) c.colors.push(opts.secondColor);
+        if (opts.forged) { c.forged = true; c.lastOp = opts.op || 'mul'; }
+        if (opts.bonusChips) c.bonusChips = opts.bonusChips;
+        if (opts.bonusMult) c.bonusMult = opts.bonusMult;
+        if (opts.multX) c.multX = opts.multX;
+        if (opts.isPrisma) c.isPrisma = true;
+        return buildCardHTML(c, 'mini');
+      }
+
+      /* -----------------------------------------------------------------------
+         8. DIAGRAMAS REUTILIZABLES (TUTORIAL + GUÍA VISUAL CON PESTAÑAS)
+         ----------------------------------------------------------------------- */
+      const Diagrams = {
+        goal() {
+          return `
+            <div class="diagram-box" style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-weight:800;font-size:0.82rem;color:#0F172A;">META DE LA RONDA</span>
+                <span class="pill-tag font-mono" style="background:#DBEAFE;color:#1D4ED8;">🃏 3 Jugadas disponibles</span>
+              </div>
+              <div style="height:22px;background:#E2E8F0;border-radius:999px;overflow:hidden;position:relative;border:2px solid #CBD5E1;">
+                <div style="width:65%;height:100%;background:linear-gradient(90deg,#10B981,#FBBF24);border-radius:999px;"></div>
+                <div class="font-mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:800;color:#0F172A;">
+                  0 / 120 PUNTOS
+                </div>
+              </div>
+            </div>
+            <p style="margin:0;font-size:1rem;line-height:1.5;color:#1E293B;">
+              En cada ronda debes superar la <strong>Meta de Puntos</strong> jugando cadenas de cartas antes de quedarte sin <strong>Jugadas</strong>.
+            </p>
+          `;
+        },
+
+        chains() {
+          return `
+            <div class="diagram-box" style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px;">
+              <!-- Fila Válida -->
+              <div style="background:#ECFDF5;border:2px solid #6EE7B7;border-radius:14px;padding:10px 12px;">
+                <div style="font-size:0.74rem;font-weight:800;color:#047857;margin-bottom:8px;">✅ CADENA VÁLIDA</div>
+                <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+                  ${miniCard('red', 6)}
+                  <div style="text-align:center;">
+                    <div style="color:#059669;font-weight:900;font-size:1.1rem;line-height:1;">➔</div>
+                    <span class="pill-tag" style="background:#FFFFFF;color:#065F46;border:1px solid #6EE7B7;font-size:0.68rem;">Mismo número</span>
+                  </div>
+                  ${miniCard('blue', 6)}
+                  <div style="text-align:center;">
+                    <div style="color:#059669;font-weight:900;font-size:1.1rem;line-height:1;">➔</div>
+                    <span class="pill-tag" style="background:#FFFFFF;color:#1D4ED8;border:1px solid #93C5FD;font-size:0.68rem;">Mismo color</span>
+                  </div>
+                  ${miniCard('blue', 9)}
+                </div>
+              </div>
+
+              <!-- Fila Inválida -->
+              <div style="background:#FEF2F2;border:2px solid #FCA5A5;border-radius:14px;padding:10px 12px;">
+                <div style="font-size:0.74rem;font-weight:800;color:#B91C1C;margin-bottom:8px;">❌ NO CONECTA</div>
+                <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+                  ${miniCard('red', 6)}
+                  <div style="text-align:center;">
+                    <div style="color:#DC2626;font-weight:900;font-size:1.1rem;line-height:1;">✕</div>
+                    <span class="pill-tag" style="background:#FFFFFF;color:#991B1B;border:1px solid #FCA5A5;font-size:0.68rem;">Ni color ni número coinciden</span>
+                  </div>
+                  ${miniCard('green', 4)}
+                </div>
+              </div>
+            </div>
+            <p style="margin:0;font-size:0.98rem;line-height:1.5;color:#1E293B;">
+              Haz clic en tus cartas en orden. Cada carta nueva debe coincidir en <strong>COLOR</strong> (o símbolo) o en <strong>NÚMERO</strong> con la anterior.
+            </p>
+          `;
+        },
+
+        points() {
+          return `
+            <div class="diagram-box" style="margin-bottom:14px;text-align:center;">
+              <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <div style="background:#2563EB;color:#FFFFFF;padding:10px 14px;border-radius:14px;min-width:125px;box-shadow:0 4px 0 #1D4ED8;">
+                  <div style="font-size:0.68rem;font-weight:800;opacity:0.9;">FICHAS (SUMA)</div>
+                  <div class="font-mono" style="font-size:1.15rem;font-weight:800;">6 + 6 + 9 = 21</div>
+                </div>
+                <span class="font-display" style="font-size:1.6rem;font-weight:700;color:#475569;">×</span>
+                <div style="background:#E63946;color:#FFFFFF;padding:10px 14px;border-radius:14px;min-width:125px;box-shadow:0 4px 0 #B91C1C;">
+                  <div style="font-size:0.68rem;font-weight:800;opacity:0.9;">MULT (LARGO)</div>
+                  <div class="font-mono" style="font-size:1.15rem;font-weight:800;">3 cartas = ×3</div>
+                </div>
+                <span class="font-display" style="font-size:1.6rem;font-weight:700;color:#475569;">=</span>
+                <div style="background:#FBBF24;color:#451A03;padding:10px 16px;border-radius:14px;min-width:125px;box-shadow:0 4px 0 #B45309;">
+                  <div style="font-size:0.68rem;font-weight:800;">TOTAL</div>
+                  <div class="font-mono" style="font-size:1.25rem;font-weight:800;">63 PUNTOS</div>
+                </div>
+              </div>
+              <div style="background:#EFF6FF;border:2px solid #93C5FD;color:#1E40AF;border-radius:12px;padding:10px 14px;font-size:0.88rem;font-weight:700;">
+                💡 Consejo clave: <em>Mientras más larga tu cadena, más grande el multiplicador.</em>
+              </div>
+            </div>
+            <p style="margin:0;font-size:0.96rem;line-height:1.5;color:#1E293B;">
+              En la mesa verás siempre una <strong>Calculadora en Vivo</strong> con estos mismos colores para saber cuántos puntos vale tu cadena antes de jugarla.
+            </p>
+          `;
+        },
+
+        forge() {
+          return `
+            <div class="diagram-box" style="margin-bottom:12px;">
+              <!-- Diagrama de fusión -->
+              <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                ${miniCard('green', 6)}
+                <span style="width:32px;height:32px;border-radius:50%;background:#FBBF24;color:#451A03;font-family:var(--font-mono);font-weight:800;font-size:1.2rem;display:flex;align-items:center;justify-content:center;">×</span>
+                ${miniCard('amber', 4)}
+                <span style="font-size:1.35rem;font-weight:900;color:#D97706;">➔</span>
+                ${miniCard('green', 24, { secondColor: 'amber', forged: true, op: 'mul' })}
+              </div>
+              <div style="font-size:0.84rem;color:#334155;font-weight:600;text-align:center;line-height:1.4;">
+                La carta nueva <strong>hereda AMBOS colores</strong> (sirve de puente entre Verde y Amarillo) y gana un poder según la operación:
+              </div>
+            </div>
+
+            <!-- Rejilla de 4 operaciones -->
+            <div class="choice-grid-2" style="gap:8px;margin-bottom:12px;">
+              <div style="background:#EFF6FF;border:2px solid #93C5FD;border-radius:12px;padding:9px 11px;">
+                <div class="font-mono" style="font-weight:800;color:#1D4ED8;font-size:0.92rem;">+ Suma</div>
+                <div style="font-size:0.78rem;color:#1E293B;margin-top:2px;">Puente fácil + <strong>+15 Fichas</strong></div>
+              </div>
+              <div style="background:#FEF2F2;border:2px solid #FCA5A5;border-radius:12px;padding:9px 11px;">
+                <div class="font-mono" style="font-weight:800;color:#B91C1C;font-size:0.92rem;">− Resta</div>
+                <div style="font-size:0.78rem;color:#1E293B;margin-top:2px;">Baja el número + <strong>+6 Mult</strong></div>
+              </div>
+              <div style="background:#FFFBEB;border:2px solid #FCD34D;border-radius:12px;padding:9px 11px;">
+                <div class="font-mono" style="font-weight:800;color:#B45309;font-size:0.92rem;">× Multiplicación</div>
+                <div style="font-size:0.78rem;color:#1E293B;margin-top:2px;">Número enorme (<strong>Fichas masivas</strong>)</div>
+              </div>
+              <div style="background:#ECFDF5;border:2px solid #6EE7B7;border-radius:12px;padding:9px 11px;">
+                <div class="font-mono" style="font-weight:800;color:#047857;font-size:0.92rem;">÷ División exacta</div>
+                <div style="font-size:0.78rem;color:#1E293B;margin-top:2px;"><strong>×2 Mult</strong> + <strong>+$2 monedas</strong></div>
+              </div>
+            </div>
+
+            <div style="background:#FEF3C7;border:2px solid #F59E0B;border-radius:12px;padding:9px 12px;font-size:0.84rem;color:#78350F;font-weight:700;">
+              🧠 Al forjar, el juego NO te da el resultado: tú lo escribes. Si aciertas, la carta nace con su bono (y 3 aciertos seguidos activan 🔥 Forja Caliente).
+            </div>
+          `;
+        },
+
+        shopAndJokers() {
+          return `
+            <div class="diagram-box" style="margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
+              <!-- Mini Comodín de ejemplo -->
+              <div style="background:#FFFDF9;border:3px solid #2563EB;border-radius:16px;padding:12px 14px;width:210px;box-shadow:0 5px 0 rgba(37,99,235,0.22);text-align:left;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:1.5rem;">🛡️</span>
+                  <span class="pill-tag font-mono" style="background:#FEF3C7;color:#78350F;">$4</span>
+                </div>
+                <div style="font-weight:800;color:#0F172A;font-size:0.95rem;margin-top:4px;">Pares de Hierro</div>
+                <div style="font-size:0.76rem;color:#475569;margin-top:2px;">+4 Mult por cada carta par en tu cadena.</div>
+              </div>
+
+              <div style="text-align:left;max-width:250px;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;color:#1E293B;">
+                <div><span class="pill-tag" style="background:#FEF3C7;color:#78350F;">💰 Monedas ($)</span> Ganas oro por ronda, jugadas sobrantes e intereses.</div>
+                <div><span class="pill-tag" style="background:#EDE9FE;color:#5B21B6;">★ Mejoras</span> Pintura Prisma, Sello Dorado, Duplicador y Yunque.</div>
+                <div><span class="pill-tag" style="background:#FFE4E6;color:#9F1239;">👑 Jefes</span> Cada 3 rondas enfrentas una Ciega Jefe con regla especial.</div>
+              </div>
+            </div>
+            <p style="margin:0;font-size:0.95rem;line-height:1.5;color:#1E293B;">
+              Al ganar rondas cobras monedas (<strong>$</strong>). En la <strong>Tienda</strong> compras <strong>Comodines</strong> (se colocan arriba y te dan poderes automáticos en todas tus jugadas) y <strong>Mejoras</strong> para tu mazo.
+            </p>
+          `;
+        },
+      };
+
+      /* -----------------------------------------------------------------------
+         9. EL TUTORIAL DEFINITIVO (5 POPUPS + 2 PRÁCTICAS DETERMINISTAS)
+         ----------------------------------------------------------------------- */
+      function startInteractiveTutorial() {
+        closeAllModals();
+        setTheme('normal');
+
+        state.ante = 1;
+        state.blindIdx = 0;
+        state.roundNum = 1;
+        state.endless = false;
+        state.bossOrder = shuffle(BOSS_POOL);
+        state.anteBlinds = generateAnteBlinds(1);
+        state.currentBoss = null;
+        state.skipBonuses = { freeJoker: false, extraForgesNext: 0 };
+
+        state.money = 4;
+        state.maxHands = 3;
+        state.maxDiscards = 3;
+        state.baseForges = 3;
+        state.handSize = 8;
+
+        state.targetScore = 120;
+        state.roundScore = 0;
+        state.handsLeft = 3;
+        state.discardsLeft = 3;
+        state.forgesLeft = 3;
+        state.forgesUsedRound = 0;
+        state.forgeStreak = 0;
+        state.bestRunStreak = 0;
+        state.jokers = [];
+        state.chain = [];
+        state.discardSel.clear();
+        state.mode = 'chain';
+        state.isBusy = false;
+
+        // Mazo base real listo para continuar si elige "Entrar a la Tienda y seguir jugando"
+        state.masterDeck = buildDeck('classic', 10);
+        state.drawPile = shuffle(state.masterDeck.map(cloneCard));
+        state.discardPile = [];
+
+        // Mano fija y 100% determinista del tutorial: 8●, 8▲, 10▲, 6■, 4◆, 3■, 9◆, 2■
+        const c1 = createCard('red', 8);
+        const c2 = createCard('blue', 8);
+        const c3 = createCard('blue', 10);
+        const c4 = createCard('green', 6);
+        const c5 = createCard('amber', 4);
+        const c6 = createCard('green', 3);
+        const c7 = createCard('amber', 9);
+        const c8 = createCard('green', 2);
+
+        state.hand = [c1, c2, c3, c4, c5, c6, c7, c8];
+
+        state.tutorial = {
+          active: true,
+          stage: 1,
+          forgedUid: null,
+          guidedUids: [c1.uid, c2.uid, c3.uid],
+          forgeHintUids: [c4.uid, c5.uid],
+        };
+
+        showScreen('game');
+        renderAll();
+        showTutorialPopup(1);
+      }
+
+      function showTutorialPopup(step) {
+        state.tutorial.stage = step;
+        const header = $('tut-header');
+        const pill = $('tut-step-pill');
+        const dots = $('tut-dots');
+        const title = $('tut-title');
+        const content = $('tut-content');
+        const actions = $('tut-actions');
+
+        pill.textContent = `PASO ${step} DE 5`;
+
+        // Puntitos de progreso interactivos para los pasos 1-3 (navegables hacia atrás)
+        dots.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+          const d = document.createElement('button');
+          d.type = 'button';
+          d.className = `step-dot ${i === step ? 'active' : ''}`;
+          d.setAttribute('aria-label', `Paso ${i}`);
+          if (step <= 3 && i <= 3) {
+            d.addEventListener('click', () => { Sound.btn(); showTutorialPopup(i); });
+          } else {
+            d.style.cursor = 'default';
+          }
+          dots.appendChild(d);
+        }
+
+        if (step === 1) {
+          header.style.background = '#059669';
+          title.textContent = '¿Cuál es tu objetivo?';
+          content.innerHTML = Diagrams.goal();
+          actions.innerHTML = `<button id="tut-next-1" type="button" class="btn btn-emerald btn-lg">Entendido, ¿cómo se juegan cartas? →</button>`;
+          openModal('modal-tutorial');
+          $('tut-next-1').addEventListener('click', () => { Sound.btn(); showTutorialPopup(2); });
+        } else if (step === 2) {
+          header.style.background = '#2563EB';
+          title.textContent = 'Regla 1: Armar Cadenas (como el UNO)';
+          content.innerHTML = Diagrams.chains();
+          actions.innerHTML = `
+            <button id="tut-prev-2" type="button" class="btn btn-ivory">← Atrás</button>
+            <button id="tut-next-2" type="button" class="btn btn-blue btn-lg">¿Cómo se calculan los puntos? →</button>
+          `;
+          openModal('modal-tutorial');
+          $('tut-prev-2').addEventListener('click', () => { Sound.btn(); showTutorialPopup(1); });
+          $('tut-next-2').addEventListener('click', () => { Sound.btn(); showTutorialPopup(3); });
+        } else if (step === 3) {
+          header.style.background = '#E63946';
+          title.textContent = 'Regla 2: FICHAS × MULT = PUNTOS';
+          content.innerHTML = Diagrams.points();
+          actions.innerHTML = `
+            <button id="tut-prev-3" type="button" class="btn btn-ivory">← Atrás</button>
+            <button id="tut-next-3" type="button" class="btn btn-emerald btn-lg">¡A probar! Armar mi primera cadena →</button>
+          `;
+          openModal('modal-tutorial');
+          $('tut-prev-3').addEventListener('click', () => { Sound.btn(); showTutorialPopup(2); });
+          $('tut-next-3').addEventListener('click', () => {
+            Sound.btn();
+            closeModal('modal-tutorial');
+            state.tutorial.stage = 10; // Práctica Guiada 1
+            renderAll();
+          });
+        } else if (step === 4) {
+          header.style.background = '#D97706';
+          title.textContent = 'El Secreto: La Forja Matemática';
+          content.innerHTML = Diagrams.forge();
+          actions.innerHTML = `<button id="tut-next-4" type="button" class="btn btn-gold btn-lg">¡Probar la Forja ahora! →</button>`;
+          openModal('modal-tutorial');
+          $('tut-next-4').addEventListener('click', () => {
+            Sound.btn();
+            closeModal('modal-tutorial');
+            state.tutorial.stage = 20; // Práctica Guiada 2a: forjar
+            renderAll();
+          });
+        } else if (step === 5) {
+          records.tutorialDone = true;
+          persistSave();
+          header.style.background = '#1D4ED8';
+          title.textContent = 'La Tienda, Monedas y Comodines';
+          content.innerHTML = Diagrams.shopAndJokers();
+          actions.innerHTML = `
+            <button id="tut-go-fresh" type="button" class="btn btn-ivory">Iniciar Partida Nueva (desde Ciega 1)</button>
+            <button id="tut-go-shop" type="button" class="btn btn-emerald btn-lg">Entrar a la Tienda y seguir jugando →</button>
+          `;
+          openModal('modal-tutorial');
+          $('tut-go-fresh').addEventListener('click', () => {
+            Sound.btn();
+            closeModal('modal-tutorial');
+            startNewGame();
+          });
+          $('tut-go-shop').addEventListener('click', () => {
+            Sound.coin();
+            closeModal('modal-tutorial');
+            state.tutorial.active = false;
+            state.tutorial.stage = 0;
+            // Recompensa de Ciega 1 y entrada directa a la Tienda para seguir la partida
+            state.anteBlinds[0].status = 'cleared';
+            state.money += 6;
+            openShop();
+          });
+        }
+      }
+
+      function skipTutorial() {
+        Sound.btn();
+        records.tutorialDone = true;
+        persistSave();
+        state.tutorial.active = false;
+        state.tutorial.stage = 0;
+        closeAllModals();
+        startNewGame();
+      }
+
+      /** Determina qué cartas o botones deben pulsar con halo dorado en el tutorial */
+      function getTutorialHaloSet() {
+        const set = new Set();
+        if (!state.tutorial.active) return set;
+
+        if (state.tutorial.stage === 10) {
+          const [u1, u2, u3] = state.tutorial.guidedUids;
+          if (state.chain.length === 0) set.add(u1);
+          else if (state.chain.length === 1 && state.chain[0].uid === u1) set.add(u2);
+          else if (state.chain.length === 2 && state.chain[1].uid === u2) set.add(u3);
+        } else if (state.tutorial.stage === 21 && state.tutorial.forgedUid) {
+          const inChain = state.chain.some((c) => c.uid === state.tutorial.forgedUid);
+          if (!inChain) {
+            set.add(state.tutorial.forgedUid);
+          } else {
+            // Resaltar cartas conectables tras la carta forjada
+            const last = state.chain[state.chain.length - 1];
+            state.hand.forEach((c) => {
+              if (getConnectionInfo(last, c).valid) set.add(c.uid);
+            });
+          }
+        }
+        return set;
+      }
+
+      function updateTutorialBarUI() {
+        const bar = $('tut-guide-bar');
+        const stepBadge = $('tut-guide-step');
+        const msg = $('tut-guide-msg');
+        const playBtn = $('btn-play-chain');
+        const forgeBtn = $('btn-open-forge');
+
+        playBtn.classList.remove('tut-btn-halo');
+        forgeBtn.classList.remove('tut-btn-halo');
+
+        if (!state.tutorial.active || (state.tutorial.stage !== 10 && state.tutorial.stage !== 20 && state.tutorial.stage !== 21)) {
+          bar.classList.add('hidden');
+          return;
+        }
+
+        bar.classList.remove('hidden');
+
+        if (state.tutorial.stage === 10) {
+          stepBadge.textContent = 'PRÁCTICA 1';
+          if (state.chain.length >= 3) {
+            msg.innerHTML = '¡Cadena lista! Mira la calculadora arriba y pulsa el botón azul <strong>▶ JUGAR CADENA</strong>.';
+            playBtn.classList.add('tut-btn-halo');
+          } else {
+            msg.innerHTML = 'Haz clic en el <strong>8● (Rojo)</strong>, luego en el <strong>8▲ (Azul)</strong> y luego en el <strong>10▲ (Azul)</strong>. Después pulsa <strong>JUGAR CADENA</strong>.';
+          }
+        } else if (state.tutorial.stage === 20) {
+          stepBadge.textContent = 'PRÁCTICA 2';
+          msg.innerHTML = 'Pulsa el botón dorado <strong>⚒ FORJAR</strong> abajo. Luego elige 2 cartas (por ejemplo <strong>6■</strong> y <strong>4◆</strong>), elige <strong>×</strong>, escribe <strong>24</strong> y confirma.';
+          forgeBtn.classList.add('tut-btn-halo');
+        } else if (state.tutorial.stage === 21) {
+          stepBadge.textContent = 'PRÁCTICA 2';
+          const forgedCard = state.hand.find((c) => c.uid === state.tutorial.forgedUid) || state.chain.find((c) => c.uid === state.tutorial.forgedUid);
+          const fVal = forgedCard ? forgedCard.value : '';
+          msg.innerHTML = `¡Excelente! Mira tu nueva carta bicolor (<strong>${fVal}</strong>). Ahora selecciónala, únele cartas del mismo color y pulsa <strong>JUGAR CADENA</strong> para superar los 120 puntos.`;
+          if (state.chain.length >= 1) playBtn.classList.add('tut-btn-halo');
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         10. INICIO DE PARTIDA, SELECCIÓN DE CIEGAS Y RONDAS
+         ----------------------------------------------------------------------- */
+      function getTarget(ante, blindIdx) {
+        if (ante <= ANTE_TARGETS.length) return ANTE_TARGETS[ante - 1][blindIdx];
+        const base = ANTE_TARGETS[2][blindIdx];
+        return Math.round((base * Math.pow(1.65, ante - 3)) / 100) * 100;
+      }
+
+      function generateAnteBlinds(ante) {
+        const skips = shuffle(SKIP_REWARDS);
+        const boss = state.bossOrder[(ante - 1) % state.bossOrder.length];
+        return [
+          { idx: 0, name: 'Ciega Pequeña', target: getTarget(ante, 0), reward: 4, boss: null, skip: skips[0], status: 'pending' },
+          { idx: 1, name: 'Ciega Grande',  target: getTarget(ante, 1), reward: 6, boss: null, skip: skips[1], status: 'pending' },
+          { idx: 2, name: `Jefe: ${boss.name}`, target: getTarget(ante, 2), reward: 8, boss, skip: null, status: 'pending' },
+        ];
+      }
+
+      function startNewGame() {
+        state.tutorial.active = false;
+        state.tutorial.stage = 0;
+
+        state.ante = 1;
+        state.blindIdx = 0;
+        state.roundNum = 1;
+        state.endless = false;
+        state.bossOrder = shuffle(BOSS_POOL);
+        state.anteBlinds = generateAnteBlinds(1);
+        state.currentBoss = null;
+        state.skipBonuses = { freeJoker: false, extraForgesNext: 0 };
+
+        state.money = 4;
+        state.maxHands = 3;
+        state.maxDiscards = 3;
+        state.baseForges = state.selectedDeckId === 'smith' ? 5 : 3;
+        state.handSize = 8;
+        state.forgeStreak = 0;
+        state.bestRunStreak = 0;
+
+        state.jokers = [];
+        state.masterDeck = buildDeck(state.selectedDeckId, state.selectedRange);
+        state.runStats = { bestHand: 0, roundsWon: 0, forgesOk: 0, forgesAtt: 0 };
+
+        records.gamesPlayed++;
+        if (1 > records.maxAnte) records.maxAnte = 1;
+        persistSave();
+
+        closeAllModals();
+        openBlindsScreen();
+      }
+
+      function openBlindsScreen() {
+        setTheme('normal');
+        showScreen('blinds');
+        renderBlindsScreen();
+      }
+
+      function renderBlindsScreen() {
+        $('blinds-ante-tag').textContent = state.endless ? `ANTE ${state.ante} ∞ (INFINITO)` : `ANTE ${state.ante} DE 3`;
+        $('blinds-money').textContent = `$${state.money}`;
+
+        const pills = [];
+        if (state.skipBonuses.freeJoker) pills.push('🃏 Próximo Comodín Gratis en Tienda');
+        if (state.skipBonuses.extraForgesNext > 0) pills.push(`⚒️ +${state.skipBonuses.extraForgesNext} Forjas en la próxima Ciega`);
+        const skipBox = $('blinds-skip-pills');
+        if (pills.length > 0) {
+          skipBox.classList.remove('hidden');
+          skipBox.innerHTML = pills.map((p) => `<span class="pill-tag" style="background:#FEF3C7;color:#78350F;">${p}</span>`).join('');
+        } else {
+          skipBox.classList.add('hidden');
+        }
+
+        const grid = $('blinds-grid');
+        grid.innerHTML = '';
+
+        state.anteBlinds.forEach((b) => {
+          const isCurrent = b.idx === state.blindIdx && b.status === 'pending';
+          const isBoss = Boolean(b.boss);
+
+          const card = document.createElement('div');
+          card.style.cssText = `
+            background: ${b.status === 'pending' ? '#FCFBF7' : 'rgba(252,251,247,0.75)'};
+            color: #1E293B;
+            border-radius: 22px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: ${isCurrent ? '0 18px 40px rgba(0,0,0,0.34), 0 0 0 4px #FBBF24' : '0 8px 20px rgba(0,0,0,0.18)'};
+            opacity: ${b.status === 'pending' && !isCurrent ? '0.82' : '1'};
+          `;
+
+          const topColor = isBoss ? '#9F1239' : (b.idx === 1 ? '#1D4ED8' : '#059669');
+          const statusLabel = b.status === 'cleared' ? '✓ SUPERADA' : (b.status === 'skipped' ? '⏭ SALTADA' : (isCurrent ? 'ACTIVA' : 'PRÓXIMA'));
+
+          card.innerHTML = `
+            <div>
+              <div style="background:${topColor};color:#FFFFFF;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+                <span class="pill-tag font-mono" style="background:rgba(255,255,255,0.22);color:#FFFFFF;">${statusLabel}</span>
+                <span class="font-mono" style="font-weight:800;font-size:0.86rem;">Premio $${b.reward}</span>
+              </div>
+              <div style="padding:16px;">
+                <h3 class="font-display" style="margin:0 0 10px;font-size:1.35rem;color:#0F172A;">${b.name}</h3>
+                <div class="diagram-box" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:0.76rem;font-weight:800;color:#64748B;text-transform:uppercase;">Meta</span>
+                  <span class="font-mono" style="font-size:1.55rem;font-weight:800;color:${topColor};">${b.target.toLocaleString('es-CL')} pts</span>
+                </div>
+                ${isBoss ? `
+                  <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#FFF1F2;border:2px solid #FDA4AF;font-size:0.82rem;color:#881337;font-weight:600;line-height:1.35;">
+                    <strong>Regla del Jefe:</strong> ${b.boss.desc}
+                  </div>
+                ` : `
+                  <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#FFFBEB;border:2px solid #FDE68A;font-size:0.8rem;color:#78350F;line-height:1.35;">
+                    <div style="font-weight:800;">${b.skip.icon} Si saltas: ${b.skip.label}</div>
+                    <div style="margin-top:2px;">${b.skip.desc}</div>
+                  </div>
+                `}
+              </div>
+            </div>
+            <div style="padding:0 16px 16px;display:flex;flex-direction:column;gap:8px;">
+              ${isCurrent ? `
+                <button type="button" class="btn btn-emerald blind-play-btn" style="width:100%;">▶ Jugar Ciega</button>
+                ${!isBoss ? `<button type="button" class="btn btn-ivory btn-sm blind-skip-btn" style="width:100%;">⏭ Saltar (${b.skip.label})</button>` : ''}
+              ` : `
+                <div style="text-align:center;font-size:0.8rem;font-weight:700;color:#64748B;padding:8px 0;">
+                  ${b.status === 'pending' ? 'Supera la Ciega anterior' : (b.status === 'cleared' ? '¡Completada!' : 'Saltada con premio')}
+                </div>
+              `}
+            </div>
+          `;
+
+          if (isCurrent) {
+            card.querySelector('.blind-play-btn').addEventListener('click', () => {
+              Sound.btn();
+              startRound(b);
+            });
+            const skipBtn = card.querySelector('.blind-skip-btn');
+            if (skipBtn) {
+              skipBtn.addEventListener('click', () => skipBlind(b));
+            }
+          }
+          grid.appendChild(card);
+        });
+      }
+
+      function skipBlind(b) {
+        b.status = 'skipped';
+        if (b.skip.id === 'gold8') {
+          state.money += 8;
+          Sound.coin();
+        } else if (b.skip.id === 'free_joker') {
+          state.skipBonuses.freeJoker = true;
+          Sound.btn();
+        } else if (b.skip.id === 'forges2') {
+          state.skipBonuses.extraForgesNext += 2;
+          Sound.btn();
+        }
+        showToast(`Ciega saltada: ${b.skip.label}`, b.skip.icon);
+        state.blindIdx++;
+        renderBlindsScreen();
+      }
+
+      function startRound(blindObj) {
+        state.isBusy = false;
+        state.mode = 'chain';
+        state.chain = [];
+        state.discardSel.clear();
+        state.hand = [];
+        state.discardPile = [];
+        state.forgesUsedRound = 0;
+
+        state.currentBoss = blindObj.boss;
+        state.targetScore = blindObj.target;
+        state.roundScore = 0;
+        state.handsLeft = state.maxHands;
+        state.discardsLeft = state.maxDiscards;
+
+        const alchCount = state.jokers.filter((j) => j.id === 'alchemist').length;
+        state.forgesLeft = state.baseForges + alchCount + state.skipBonuses.extraForgesNext;
+        state.skipBonuses.extraForgesNext = 0;
+
+        setTheme(state.currentBoss ? 'boss' : 'normal');
+
+        state.drawPile = shuffle(state.masterDeck.map(cloneCard));
+        drawToHandLimit();
+
+        showScreen('game');
+        renderAll();
+      }
+
+      function getCurrentHandLimit() {
+        return (state.currentBoss && state.currentBoss.id === 'short_hand') ? 6 : state.handSize;
+      }
+
+      function drawToHandLimit() {
+        const limit = getCurrentHandLimit();
+        while (state.hand.length < limit) {
+          if (state.drawPile.length === 0) {
+            if (state.discardPile.length === 0) break;
+            state.drawPile = shuffle(state.discardPile);
+            state.discardPile = [];
+            showToast('Mazo rebarajado', '↻');
+          }
+          state.hand.push(state.drawPile.pop());
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         11. INTERACCIONES EN LA MESA (CADENA, DESCARTE, ORDENAR)
+         ----------------------------------------------------------------------- */
+      function onHandCardClick(uid) {
+        if (state.isBusy) return;
+        const idx = state.hand.findIndex((c) => c.uid === uid);
+        if (idx === -1) return;
+        const card = state.hand[idx];
+
+        if (state.mode === 'discard') {
+          if (state.discardSel.has(uid)) {
+            state.discardSel.delete(uid);
+            Sound.unpick();
+          } else {
+            if (state.discardSel.size >= 5) {
+              showToast('Máximo 5 cartas por descarte', '✕');
+              return;
+            }
+            state.discardSel.add(uid);
+            Sound.pick();
+          }
+          renderAll();
+          return;
+        }
+
+        // Modo Cadena
+        const last = state.chain[state.chain.length - 1] || null;
+        const conn = getConnectionInfo(last, card);
+        if (!conn.valid) {
+          Sound.error();
+          showToast(
+            state.currentBoss && state.currentBoss.id === 'color_alt'
+              ? 'Alternancia Cromática: debes cambiar de color o empatar número'
+              : 'Esa carta no coincide en Color ni en Número con la última',
+            '✕'
+          );
+          return;
+        }
+
+        state.hand.splice(idx, 1);
+        state.chain.push(card);
+        Sound.pick();
+        renderAll();
+      }
+
+      /** Hacer clic en cualquier carta de la cadena la devuelve (cortando desde ahí si es necesario para mantener validez) */
+      function onChainCardClick(chainIdx) {
+        if (state.isBusy) return;
+        const removed = state.chain.splice(chainIdx);
+        state.hand.push(...removed);
+        Sound.unpick();
+        renderAll();
+      }
+
+      function clearChainToHand() {
+        if (state.isBusy || state.chain.length === 0) return;
+        state.hand.push(...state.chain);
+        state.chain = [];
+        Sound.unpick();
+        renderAll();
+      }
+
+      function toggleDiscardMode() {
+        if (state.isBusy) return;
+        if (state.tutorial.active && state.tutorial.stage === 10) {
+          showToast('Primero completa tu cadena de prueba (8● → 8▲ → 10▲)', '★');
+          return;
+        }
+        if (state.mode === 'discard') {
+          if (state.discardSel.size === 0) {
+            state.mode = 'chain';
+            Sound.btn();
+            renderAll();
+            return;
+          }
+          // Ejecutar descarte
+          const discarded = [];
+          state.hand = state.hand.filter((c) => {
+            if (state.discardSel.has(c.uid)) {
+              discarded.push(c);
+              return false;
+            }
+            return true;
+          });
+          state.discardPile.push(...discarded);
+          state.discardSel.clear();
+          state.discardsLeft--;
+          state.mode = 'chain';
+          Sound.unpick();
+          drawToHandLimit();
+          renderAll();
+        } else {
+          if (state.discardsLeft <= 0) {
+            Sound.error();
+            showToast('No te quedan descartes esta ronda', '♻️');
+            return;
+          }
+          if (state.chain.length > 0) {
+            state.hand.push(...state.chain);
+            state.chain = [];
+          }
+          state.mode = 'discard';
+          Sound.btn();
+          renderAll();
+        }
+      }
+
+      function sortHand(by) {
+        if (state.isBusy) return;
+        Sound.btn();
+        if (by === 'color') {
+          state.hand.sort((a, b) => {
+            const pa = a.isPrisma ? -1 : COLOR_KEYS.indexOf(a.colors[0]);
+            const pb = b.isPrisma ? -1 : COLOR_KEYS.indexOf(b.colors[0]);
+            return pa - pb || b.value - a.value;
+          });
+        } else {
+          state.hand.sort((a, b) => b.value - a.value || COLOR_KEYS.indexOf(a.colors[0]) - COLOR_KEYS.indexOf(b.colors[0]));
+        }
+        renderHand();
+      }
+
+      /* -----------------------------------------------------------------------
+         12. PANEL / MODAL DE FORJA SIN FRICCIÓN
+         ----------------------------------------------------------------------- */
+      function openForgeModal() {
+        if (state.isBusy) return;
+        if (state.tutorial.active && state.tutorial.stage === 10) {
+          showToast('Primero arma y juega tu primera cadena (8● → 8▲ → 10▲)', '★');
+          return;
+        }
+        if (state.forgesLeft <= 0) {
+          Sound.error();
+          showToast('No te quedan usos de Forja esta ronda', '⚒️');
+          return;
+        }
+        if (state.chain.length > 0) {
+          state.hand.push(...state.chain);
+          state.chain = [];
+          renderChainZone();
+        }
+        if (state.mode === 'discard') {
+          state.discardSel.clear();
+          state.mode = 'chain';
+        }
+        if (state.hand.length < 2) {
+          Sound.error();
+          showToast('Necesitas al menos 2 cartas en mano para forjar', '⚒️');
+          return;
+        }
+
+        state.forgeSlotA = null;
+        state.forgeSlotB = null;
+        state.forgeOp = null;
+
+        // Si está en Práctica 2a, preseleccionar sugerencia visual suave (resaltando 6■ y 4◆)
+        $('forge-hot-tag').classList.toggle('hidden', state.forgeStreak < 3);
+        $('forge-error-msg').textContent = '';
+        $('forge-input').value = '';
+        $('forge-input').disabled = false;
+
+        openModal('modal-forge');
+        Sound.btn();
+        renderForgeModal();
+      }
+
+      function closeForgeModal() {
+        if (state.isBusy) return;
+        state.forgeSlotA = null;
+        state.forgeSlotB = null;
+        state.forgeOp = null;
+        closeModal('modal-forge');
+        renderAll();
+      }
+
+      function evaluateForgeOp(opId, cardA, cardB) {
+        if (!cardA || !cardB) return { ok: false, msg: 'Elige 2 cartas de tu mano para forjar.' };
+        const a = cardA.value;
+        const b = cardB.value;
+
+        if (opId === 'add') return { ok: true, answer: a + b, expr: `${a} + ${b} =` };
+        if (opId === 'sub') {
+          if (a === b) return { ok: false, msg: 'Resta no válida: cartas iguales darían 0.' };
+          if (a < b) return { ok: false, msg: `A es menor que B (${a} < ${b}). Pulsa ⇄ Intercambiar para calcular ${b} − ${a}.` };
+          return { ok: true, answer: a - b, expr: `${a} − ${b} =` };
+        }
+        if (opId === 'mul') {
+          if (state.currentBoss && state.currentBoss.id === 'rusty_forge') {
+            return { ok: false, msg: 'Forja Oxidada: × está bloqueado en esta Ciega Jefe.' };
+          }
+          return { ok: true, answer: a * b, expr: `${a} × ${b} =` };
+        }
+        if (opId === 'div') {
+          if (b === 0 || a % b !== 0) {
+            if (b % a === 0 && a > 0) return { ok: false, msg: `No exacta (${a} ÷ ${b}). Pulsa ⇄ Intercambiar para ${b} ÷ ${a}.` };
+            return { ok: false, msg: `No exacta: ${a} ÷ ${b} deja resto.` };
+          }
+          return { ok: true, answer: a / b, expr: `${a} ÷ ${b} =` };
+        }
+        return { ok: false, msg: '' };
+      }
+
+      function renderForgeModal() {
+        const picker = $('forge-hand-picker');
+        picker.innerHTML = '';
+
+        const hintSet = new Set(state.tutorial.active && state.tutorial.stage === 20 ? state.tutorial.forgeHintUids : []);
+
+        state.hand.forEach((card) => {
+          const isA = card.uid === state.forgeSlotA;
+          const isB = card.uid === state.forgeSlotB;
+          const extra = (isA || isB)
+            ? 'state-forge-pick'
+            : (hintSet.has(card.uid) && (!state.forgeSlotA || !state.forgeSlotB) ? 'tut-halo' : '');
+          const node = createCardElement(card, 'mini', extra);
+          node.style.cursor = 'pointer';
+          if (isA || isB) node.style.opacity = '0.45';
+          node.addEventListener('click', () => {
+            if (state.isBusy) return;
+            if (isA) { state.forgeSlotA = null; Sound.unpick(); }
+            else if (isB) { state.forgeSlotB = null; Sound.unpick(); }
+            else if (!state.forgeSlotA) { state.forgeSlotA = card.uid; Sound.pick(); }
+            else if (!state.forgeSlotB) { state.forgeSlotB = card.uid; Sound.pick(); }
+            else {
+              showToast('Quita una carta de A o B antes de elegir otra', '⚒️');
+              return;
+            }
+            state.forgeOp = null;
+            renderForgeModal();
+          });
+          picker.appendChild(node);
+        });
+
+        const cardA = state.hand.find((c) => c.uid === state.forgeSlotA) || null;
+        const cardB = state.hand.find((c) => c.uid === state.forgeSlotB) || null;
+
+        // Render Slots A y B
+        const slotAEl = $('forge-slot-a');
+        const slotBEl = $('forge-slot-b');
+
+        if (cardA) {
+          slotAEl.classList.add('filled');
+          slotAEl.innerHTML = buildCardHTML(cardA, 'sm');
+        } else {
+          slotAEl.classList.remove('filled');
+          slotAEl.innerHTML = '<span style="font-size:0.72rem;font-weight:800;color:#64748B;">CARTA A</span><span style="font-size:1.3rem;color:#94A3B8;">+</span>';
+        }
+
+        if (cardB) {
+          slotBEl.classList.add('filled');
+          slotBEl.innerHTML = buildCardHTML(cardB, 'sm');
+        } else {
+          slotBEl.classList.remove('filled');
+          slotBEl.innerHTML = '<span style="font-size:0.72rem;font-weight:800;color:#64748B;">CARTA B</span><span style="font-size:1.3rem;color:#94A3B8;">+</span>';
+        }
+
+        $('btn-forge-swap').disabled = !cardA && !cardB;
+
+        // Botones de operadores
+        const disabledNotes = [];
+        document.querySelectorAll('.forge-op-btn').forEach((btn) => {
+          const op = btn.dataset.op;
+          const res = evaluateForgeOp(op, cardA, cardB);
+          btn.disabled = !res.ok;
+          btn.style.outline = state.forgeOp === op ? '3px solid #0F172A' : 'none';
+          btn.classList.toggle(
+            'tut-btn-halo',
+            state.tutorial.active && state.tutorial.stage === 20 && cardA && cardB && !state.forgeOp && op === 'mul' && res.ok
+          );
+          if (cardA && cardB && !res.ok) disabledNotes.push(res.msg);
+        });
+
+        const banner = $('forge-preview-banner');
+        const ansArea = $('forge-answer-area');
+
+        if (cardA && cardB && state.forgeOp) {
+          const ev = evaluateForgeOp(state.forgeOp, cardA, cardB);
+          if (ev.ok) {
+            const cols = Array.from(new Set([...cardA.colors, ...cardB.colors]));
+            const colNames = (cardA.isPrisma || cardB.isPrisma)
+              ? 'Prisma ★'
+              : (cols.length >= 2 ? `Bicolor ${COLORS[cols[0]].name}/${COLORS[cols[1]].name}` : COLORS[cols[0]].name);
+            const hotTxt = state.forgeStreak >= 3 ? ' • 🔥 +15F' : '';
+            const antiOne = ((state.forgeOp === 'mul' || state.forgeOp === 'div') && (cardA.value === 1 || cardB.value === 1));
+            banner.style.background = antiOne ? '#FEF2F2' : '#ECFDF5';
+            banner.style.borderColor = antiOne ? '#FCA5A5' : '#6EE7B7';
+            banner.style.color = antiOne ? '#991B1B' : '#065F46';
+            banner.textContent = antiOne
+              ? `Premio: ${colNames} (operar con 1 no da bono extra)`
+              : `Premio: ${colNames} • ${OPERATORS[state.forgeOp].prize}${hotTxt}`;
+
+            $('forge-eq-label').textContent = ev.expr;
+            ansArea.classList.remove('hidden');
+            setTimeout(() => $('forge-input').focus(), 40);
+            return;
+          }
+        }
+
+        ansArea.classList.add('hidden');
+        banner.style.background = '#FFFFFF';
+        banner.style.borderColor = '#E2E8F0';
+        banner.style.color = '#334155';
+        if (cardA && cardB) {
+          banner.textContent = disabledNotes.length > 0
+            ? `Elige un operador habilitado. (${disabledNotes[0]})`
+            : '¡Genial! Ahora elige el operador (+, −, × o ÷) para calcular.';
+        } else {
+          banner.textContent = 'Haz clic arriba en 2 cartas de tu mano para cargar Carta A y Carta B.';
+        }
+      }
+
+      async function submitForge() {
+        if (state.isBusy || !state.forgeOp) return;
+        const cardA = state.hand.find((c) => c.uid === state.forgeSlotA);
+        const cardB = state.hand.find((c) => c.uid === state.forgeSlotB);
+        if (!cardA || !cardB) return;
+
+        const ev = evaluateForgeOp(state.forgeOp, cardA, cardB);
+        if (!ev.ok) return;
+
+        const raw = $('forge-input').value.trim();
+        if (raw === '' || !/^\d+$/.test(raw)) {
+          $('forge-error-msg').textContent = 'Escribe un número entero.';
+          return;
+        }
+
+        const userAnswer = parseInt(raw, 10);
+        const op = state.forgeOp;
+        state.runStats.forgesAtt++;
+        records.totalForgesAtt++;
+
+        if (userAnswer === ev.answer) {
+          state.isBusy = true;
+          try {
+            state.runStats.forgesOk++;
+            records.totalForgesOk++;
+            state.forgesLeft--;
+            state.forgesUsedRound++;
+
+            const hotBonus = state.forgeStreak >= 3;
+            state.forgeStreak++;
+            if (state.forgeStreak > state.bestRunStreak) state.bestRunStreak = state.forgeStreak;
+            if (state.forgeStreak > records.bestStreak) records.bestStreak = state.forgeStreak;
+            persistSave();
+
+            const cols = Array.from(new Set([...cardA.colors, ...cardB.colors]));
+            const newColors = cols.length >= 2 ? [cols[0], cols[1]] : [cols[0]];
+            const antiOne = (op === 'mul' || op === 'div') && (cardA.value === 1 || cardB.value === 1);
+
+            let bonusChips = cardA.bonusChips + cardB.bonusChips;
+            let bonusMult = cardA.bonusMult + cardB.bonusMult;
+            let multX = cardA.multX * cardB.multX;
+            let bonusMoney = cardA.bonusMoney + cardB.bonusMoney;
+
+            if (!antiOne) {
+              if (op === 'add') bonusChips += 15;
+              if (op === 'sub') bonusMult += 6;
+              if (op === 'div') { multX *= 2; bonusMoney += 2; }
+              if (hotBonus) bonusChips += 15;
+            }
+
+            const newCard = {
+              uid: `card_${uidCounter++}`,
+              value: ev.answer,
+              colors: newColors,
+              isPrisma: cardA.isPrisma || cardB.isPrisma,
+              goldSeal: cardA.goldSeal || cardB.goldSeal,
+              forged: true,
+              forgeDepth: Math.max(cardA.forgeDepth, cardB.forgeDepth) + 1,
+              ops: [...cardA.ops, ...cardB.ops, op],
+              lastOp: op,
+              bonusChips,
+              bonusMult,
+              multX,
+              bonusMoney,
+            };
+
+            // Quitar cardA y cardB de la mano y agregar newCard al inicio para máxima visibilidad
+            state.hand = state.hand.filter((c) => c.uid !== cardA.uid && c.uid !== cardB.uid);
+            state.hand.unshift(newCard);
+
+            state.forgeSlotA = null;
+            state.forgeSlotB = null;
+            state.forgeOp = null;
+            closeModal('modal-forge');
+
+            Sound.forge();
+            FX.burst(
+              window.innerWidth / 2,
+              window.innerHeight * 0.62,
+              ['#FBBF24', '#FFFFFF', COLORS[newColors[0]].hex, newColors[1] ? COLORS[newColors[1]].hex : '#10B981'],
+              46,
+              8.5
+            );
+            showToast(
+              state.forgeStreak === 3
+                ? `🔥 ¡FORJA CALIENTE! Carta ${ev.answer} creada (+15F en próximas forjas)`
+                : `⚒️ ¡Carta bicolor ${ev.answer} creada con éxito!`,
+              '✨'
+            );
+
+            if (state.tutorial.active && state.tutorial.stage === 20) {
+              state.tutorial.stage = 21;
+              state.tutorial.forgedUid = newCard.uid;
+            }
+
+            renderAll();
+          } finally {
+            state.isBusy = false;
+          }
+        } else {
+          state.isBusy = true;
+          try {
+            persistSave();
+            Sound.error();
+            const cardBox = $('forge-editorial-card');
+            cardBox.classList.remove('anim-shake');
+            void cardBox.offsetWidth;
+            cardBox.classList.add('anim-shake');
+            $('forge-input').disabled = true;
+
+            const sym = OPERATORS[op].sym;
+            const solutionStr = `${cardA.value} ${sym} ${cardB.value} era ${ev.answer}`;
+
+            // En el tutorial, enseñamos la respuesta y dejamos reintentar sin perder las cartas
+            if (state.tutorial.active) {
+              $('forge-error-msg').textContent = `Casi: ${solutionStr}. ¡Inténtalo de nuevo!`;
+              await sleep(1400);
+              $('forge-input').disabled = false;
+              $('forge-input').value = '';
+              $('forge-input').focus();
+              return;
+            }
+
+            $('forge-error-msg').textContent = `Incorrecto — ${solutionStr}. Racha reiniciada.`;
+            state.forgeStreak = 0;
+            await sleep(1450);
+
+            state.forgesLeft = Math.max(0, state.forgesLeft - 1);
+            state.hand = state.hand.filter((c) => c.uid !== cardA.uid && c.uid !== cardB.uid);
+            state.discardPile.push(cardA, cardB);
+            state.forgeSlotA = null;
+            state.forgeSlotB = null;
+            state.forgeOp = null;
+            closeModal('modal-forge');
+            showToast(`Fallaste la forja (${solutionStr}). Cartas descartadas.`, '🔥');
+            renderAll();
+          } finally {
+            state.isBusy = false;
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         13. CASCADA DE PUNTUACIÓN SECUENCIAL Y 12 COMODINES
+         ----------------------------------------------------------------------- */
+      function computeLivePreview() {
+        if (state.chain.length === 0) return { chips: 0, mult: 0, total: 0 };
+        const oddWall = state.currentBoss && state.currentBoss.id === 'odd_wall';
+        let chips = 0;
+        let mult = state.chain.length;
+        let mx = 1;
+        state.chain.forEach((c) => {
+          if (oddWall && c.value % 2 === 0) return;
+          chips += c.value + c.bonusChips;
+          mult += c.bonusMult;
+          mx *= c.multX;
+        });
+        const finalMult = Math.round(mult * mx);
+        return { chips, mult: finalMult, total: chips * finalMult };
+      }
+
+      async function playChain() {
+        if (state.isBusy || state.chain.length === 0 || state.handsLeft <= 0) return;
+
+        // Validación amable en Práctica 1 del tutorial
+        if (state.tutorial.active && state.tutorial.stage === 10 && state.chain.length < 3) {
+          showToast('Selecciona al menos 3 cartas (8● → 8▲ → 10▲) antes de jugar', '★');
+          return;
+        }
+        if (state.tutorial.active && state.tutorial.stage === 20) {
+          showToast('Primero pulsa el botón dorado FORJAR para probar la Forja Matemática', '⚒️');
+          return;
+        }
+
+        state.isBusy = true;
+        try {
+          state.handsLeft--;
+          renderTopHud();
+
+          const played = [...state.chain];
+          const oddWall = state.currentBoss && state.currentBoss.id === 'odd_wall';
+          const hasDivisor = state.jokers.some((j) => j.id === 'the_divisor');
+
+          let chips = 0;
+          let mult = played.length;
+          let pitchIdx = 0;
+
+          setLiveCalcUI(chips, mult);
+          popEl($('calc-mult-box'));
+          spawnFloat($('calc-mult-box'), `+${played.length} Largo`, '#E63946');
+          await sleep(280);
+
+          // 1) Cascada carta por carta de izquierda a derecha
+          for (let i = 0; i < played.length; i++) {
+            const card = played[i];
+            const el = $('chain-cards-row').querySelector(`[data-uid="${card.uid}"]`);
+
+            if (oddWall && card.value % 2 === 0) {
+              if (el) {
+                el.classList.add('anim-shake');
+                spawnFloat(el, '0 (Par)', '#64748B');
+              }
+              Sound.error();
+              await sleep(320);
+              continue;
+            }
+
+            const reps = (hasDivisor && card.ops.includes('div')) ? 2 : 1;
+
+            for (let r = 0; r < reps; r++) {
+              if (r === 1) {
+                const dIdx = state.jokers.findIndex((j) => j.id === 'the_divisor');
+                const jNode = $('jokers-row').querySelector(`[data-jidx="${dIdx}"]`);
+                if (jNode) {
+                  jNode.classList.remove('anim-joker');
+                  void jNode.offsetWidth;
+                  jNode.classList.add('anim-joker');
+                }
+                if (el) spawnFloat(el, '➗ ¡Reactivada!', '#059669');
+                Sound.joker(2);
+                await sleep(280);
+              }
+
+              if (el) {
+                el.classList.remove('anim-jump');
+                void el.offsetWidth;
+                el.classList.add('anim-jump');
+              }
+
+              // Fichas
+              const cChips = card.value + card.bonusChips;
+              chips += cChips;
+              Sound.step(pitchIdx++);
+              setLiveCalcUI(chips, mult);
+              popEl($('calc-chips-box'));
+              if (el) spawnFloat(el, `+${cChips}F`, '#2563EB');
+              await sleep(260);
+
+              // Mult plano
+              if (card.bonusMult > 0) {
+                mult += card.bonusMult;
+                Sound.step(pitchIdx++);
+                setLiveCalcUI(chips, mult);
+                popEl($('calc-mult-box'));
+                if (el) spawnFloat(el, `+${card.bonusMult}M`, '#E63946');
+                await sleep(240);
+              }
+
+              // ×Mult
+              if (card.multX > 1) {
+                mult = Math.round(mult * card.multX);
+                Sound.joker(pitchIdx % 6);
+                setLiveCalcUI(chips, mult);
+                popEl($('calc-mult-box'));
+                if (el) spawnFloat(el, `×${card.multX}M`, '#D97706', '1.1rem');
+                await sleep(270);
+              }
+
+              // Monedas (División + Sello Dorado)
+              const moneyGain = card.bonusMoney + (card.goldSeal ? 3 : 0);
+              if (moneyGain > 0) {
+                state.money += moneyGain;
+                Sound.coin();
+                renderTopHud();
+                if (el) spawnFloat(el, `+$${moneyGain}`, '#059669');
+                await sleep(220);
+              }
+            }
+          }
+
+          // 2) Activación secuencial de los Comodines
+          for (let j = 0; j < state.jokers.length; j++) {
+            const joker = state.jokers[j];
+            const jEl = $('jokers-row').querySelector(`[data-jidx="${j}"]`);
+            const eff = evaluateJoker(joker, played);
+            if (!eff.active) continue;
+
+            if (jEl) {
+              jEl.classList.remove('anim-joker');
+              void jEl.offsetWidth;
+              jEl.classList.add('anim-joker');
+            }
+
+            if (eff.chips) {
+              chips += eff.chips;
+              Sound.joker(j);
+              setLiveCalcUI(chips, mult);
+              popEl($('calc-chips-box'));
+              spawnFloat(jEl, `+${eff.chips}F`, '#2563EB');
+              await sleep(300);
+            }
+            if (eff.mult) {
+              mult += eff.mult;
+              Sound.joker(j);
+              setLiveCalcUI(chips, mult);
+              popEl($('calc-mult-box'));
+              spawnFloat(jEl, `+${eff.mult}M`, '#E63946');
+              await sleep(300);
+            }
+            if (eff.multX) {
+              mult = Math.round(mult * eff.multX);
+              Sound.joker(j + 2);
+              setLiveCalcUI(chips, mult);
+              popEl($('calc-mult-box'));
+              spawnFloat(jEl, `×${eff.multX}M`, '#D97706', '1.1rem');
+              await sleep(340);
+            }
+            if (eff.money) {
+              state.money += eff.money;
+              Sound.coin();
+              renderTopHud();
+              spawnFloat(jEl, `+$${eff.money}`, '#059669');
+              await sleep(270);
+            }
+          }
+
+          // 3) Impacto final en la barra de progreso
+          const handPoints = Math.round(chips * mult);
+          if (handPoints > state.runStats.bestHand) state.runStats.bestHand = handPoints;
+          if (!state.tutorial.active && handPoints > records.bestHand) {
+            records.bestHand = handPoints;
+            persistSave();
+          }
+
+          const bigHit = handPoints >= state.targetScore;
+          Sound.impact(bigHit);
+
+          const stageRect = $('chain-stage').getBoundingClientRect();
+          FX.burst(
+            stageRect.left + stageRect.width / 2,
+            stageRect.top + stageRect.height / 2,
+            ['#2563EB', '#E63946', '#FBBF24', '#10B981'],
+            bigHit ? 64 : 30,
+            bigHit ? 9.5 : 6.5
+          );
+          spawnFloat($('chain-stage'), `+${handPoints.toLocaleString('es-CL')} PUNTOS`, '#D97706', '1.4rem');
+
+          const fromScore = state.roundScore;
+          const toScore = fromScore + handPoints;
+          for (let step = 1; step <= 14; step++) {
+            state.roundScore = Math.round(fromScore + (handPoints * step) / 14);
+            renderProgressOnly();
+            await sleep(22);
+          }
+          state.roundScore = toScore;
+          renderProgressOnly();
+          await sleep(340);
+
+          // Limpiar cadena
+          state.discardPile.push(...played);
+          state.chain = [];
+
+          // Flujo especial del Tutorial tras Práctica 1
+          if (state.tutorial.active && state.tutorial.stage === 10) {
+            if (state.roundScore >= state.targetScore) {
+              // Asegurar que practique la Forja antes de superar la meta del tutorial
+              state.targetScore = state.roundScore + 42;
+            }
+            renderAll();
+            showTutorialPopup(4);
+            return;
+          }
+
+          if (!state.tutorial.active) {
+            drawToHandLimit();
+          }
+          renderAll();
+
+          // Verificar resultado de la ronda
+          if (state.roundScore >= state.targetScore) {
+            if (state.tutorial.active) {
+              Sound.win();
+              FX.burst(window.innerWidth / 2, window.innerHeight * 0.35, ['#10B981', '#FBBF24', '#2563EB', '#E63946'], 70, 9);
+              await sleep(550);
+              showTutorialPopup(5);
+            } else {
+              handleRoundVictory();
+            }
+          } else if (state.handsLeft <= 0 || (state.hand.length === 0 && state.drawPile.length === 0)) {
+            if (state.tutorial.active) {
+              // Garantía anti-bloqueo en el tutorial
+              state.handsLeft = 1;
+              drawToHandLimit();
+              showToast('¡Te damos +1 Jugada extra para terminar la práctica!', '★');
+              renderAll();
+            } else {
+              openEndgame(false);
+            }
+          }
+        } finally {
+          state.isBusy = false;
+        }
+      }
+
+      function evaluateJoker(joker, played) {
+        switch (joker.id) {
+          case 'iron_evens': {
+            const n = played.filter((c) => c.value % 2 === 0).length;
+            return n > 0 ? { active: true, mult: n * 4 } : { active: false };
+          }
+          case 'centurion': {
+            return played.some((c) => c.value >= 50) ? { active: true, multX: 3 } : { active: false };
+          }
+          case 'mult_five': {
+            const n = played.filter((c) => c.value % 5 === 0).length;
+            return n > 0 ? { active: true, money: n * 3 } : { active: false };
+          }
+          case 'rainbow': {
+            const cols = new Set();
+            let prismas = 0;
+            played.forEach((c) => {
+              if (c.isPrisma) prismas++;
+              else c.colors.forEach((k) => cols.add(k));
+            });
+            return (cols.size + prismas) >= 4 ? { active: true, mult: 12 } : { active: false };
+          }
+          case 'master_smith': {
+            return state.forgesUsedRound > 0 ? { active: true, mult: 10 } : { active: false };
+          }
+          case 'climber': {
+            return { active: true, chips: played.length * 20 };
+          }
+          case 'alchemist': {
+            const n = played.filter((c) => c.forged).length;
+            return n > 0 ? { active: true, mult: n * 5 } : { active: false };
+          }
+          case 'odd_sniper': {
+            const n = played.filter((c) => c.value % 2 !== 0).length;
+            return n > 0 ? { active: true, chips: n * 25 } : { active: false };
+          }
+          case 'double_echo': {
+            return played.some((c) => c.forgeDepth >= 2) ? { active: true, multX: 2 } : { active: false };
+          }
+          case 'saver': {
+            const m = Math.floor(state.money / 5) * 2;
+            return m > 0 ? { active: true, mult: m } : { active: false };
+          }
+          case 'long_chain': {
+            return played.length >= 5 ? { active: true, multX: 2 } : { active: false };
+          }
+          default:
+            return { active: false };
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         14. RECOMPENSAS Y TIENDA ROGUELIKE
+         ----------------------------------------------------------------------- */
+      function handleRoundVictory() {
+        state.runStats.roundsWon++;
+        if (state.anteBlinds[state.blindIdx]) state.anteBlinds[state.blindIdx].status = 'cleared';
+        Sound.win();
+        FX.burst(window.innerWidth / 2, window.innerHeight * 0.35, ['#10B981', '#FBBF24', '#3B82F6', '#E63946'], 65, 9);
+
+        if (state.ante === 3 && state.blindIdx === 2 && !state.endless) {
+          records.gamesWon++;
+          persistSave();
+          openEndgame(true);
+          return;
+        }
+
+        const base = [4, 6, 8][state.blindIdx] || 4;
+        const leftover = state.handsLeft;
+        const interest = Math.min(5, Math.floor(state.money * 0.2));
+        const total = base + leftover + interest;
+        state.money += total;
+
+        const bName = state.currentBoss ? `Jefe: ${state.currentBoss.name}` : (state.blindIdx === 0 ? 'Ciega Pequeña' : 'Ciega Grande');
+        $('reward-subtitle').textContent = `${bName} · Ante ${state.ante}`;
+        $('reward-breakdown').innerHTML = `
+          <div style="display:flex;justify-content:space-between;"><span>Recompensa base</span><strong class="font-mono" style="color:#B45309;">+$${base}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>Jugadas sobrantes (${leftover} × $1)</span><strong class="font-mono" style="color:#1D4ED8;">+$${leftover}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>Interés 20% (máx. $5)</span><strong class="font-mono" style="color:#047857;">+$${interest}</strong></div>
+        `;
+        $('reward-total').textContent = `+$${total}`;
+        renderTopHud();
+        openModal('modal-reward');
+      }
+
+      function generateShopStock() {
+        const owned = new Set(state.jokers.map((j) => j.id));
+        const avail = shuffle(JOKER_POOL.filter((j) => !owned.has(j.id)));
+        state.shopJokers = avail.slice(0, 3).map((j, idx) => ({
+          ...j,
+          price: (idx === 0 && state.skipBonuses.freeJoker) ? 0 : j.cost,
+          sold: false,
+        }));
+        if (state.skipBonuses.freeJoker && state.shopJokers.length > 0) {
+          state.skipBonuses.freeJoker = false;
+        }
+
+        state.shopConsumables = shuffle(CONSUMABLE_POOL).slice(0, 2).map((c) => ({ ...c, sold: false }));
+      }
+
+      function openShop() {
+        closeModal('modal-reward');
+        setTheme('shop');
+        generateShopStock();
+        showScreen('shop');
+        renderShop();
+      }
+
+      function renderShop() {
+        $('shop-money').textContent = `$${state.money}`;
+        $('shop-owned-cnt').textContent = `${state.jokers.length}/5`;
+        $('btn-shop-reroll').disabled = state.money < 3;
+
+        // Comodines propios con venta 50%
+        const ownedRow = $('shop-owned-row');
+        if (state.jokers.length === 0) {
+          ownedRow.innerHTML = `<div style="font-size:0.84rem;color:#BFDBFE;padding:6px 0;">Todavía no tienes Comodines. ¡Compra alguno abajo para multiplicar tus puntos!</div>`;
+        } else {
+          ownedRow.innerHTML = state.jokers.map((j, idx) => {
+            const sell = Math.max(1, Math.floor(j.cost / 2));
+            return `
+              <div style="flex-shrink:0;width:220px;background:#FCFBF7;color:#1E293B;border-radius:14px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:2px solid ${j.color};">
+                <div style="min-width:0;">
+                  <div style="font-weight:800;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${j.icon} ${j.name}</div>
+                  <div style="font-size:0.7rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${j.desc}</div>
+                </div>
+                <button type="button" class="btn btn-red btn-sm shop-sell-btn" data-idx="${idx}" style="padding:5px 8px;font-size:0.72rem;">+$${sell}</button>
+              </div>
+            `;
+          }).join('');
+          ownedRow.querySelectorAll('.shop-sell-btn').forEach((b) => {
+            b.addEventListener('click', () => {
+              const i = parseInt(b.dataset.idx, 10);
+              const removed = state.jokers.splice(i, 1)[0];
+              if (!removed) return;
+              const val = Math.max(1, Math.floor(removed.cost / 2));
+              state.money += val;
+              Sound.coin();
+              showToast(`Vendiste ${removed.name} por +$${val}`, '🪙');
+              renderShop();
+            });
+          });
+        }
+
+        // 3 Comodines en venta
+        const jGrid = $('shop-jokers-grid');
+        jGrid.innerHTML = state.shopJokers.map((j, idx) => {
+          const canBuy = !j.sold && state.money >= j.price && state.jokers.length < 5;
+          return `
+            <div style="background:#FCFBF7;color:#1E293B;border-radius:20px;padding:16px;border:3px solid ${j.sold ? '#CBD5E1' : j.color};opacity:${j.sold ? '0.55' : '1'};display:flex;flex-direction:column;justify-content:space-between;gap:12px;box-shadow:0 10px 24px rgba(0,0,0,0.2);">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:1.85rem;">${j.icon}</span>
+                  <span class="pill-tag" style="background:#F1F5F9;color:#334155;">${j.rarity}</span>
+                </div>
+                <div class="font-display" style="font-size:1.15rem;font-weight:700;color:#0F172A;margin-top:6px;">${j.name}</div>
+                <p style="margin:4px 0 0;font-size:0.84rem;color:#475569;line-height:1.35;">${j.desc}</p>
+              </div>
+              <button type="button" class="btn btn-gold shop-buy-j" data-idx="${idx}" ${canBuy ? '' : 'disabled'} style="width:100%;">
+                ${j.sold ? 'COMPRADO ✓' : (state.jokers.length >= 5 ? 'ESPACIOS LLENOS' : (j.price === 0 ? 'GRATIS · $0' : `COMPRAR · $${j.price}`))}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        jGrid.querySelectorAll('.shop-buy-j').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.idx, 10);
+            const item = state.shopJokers[idx];
+            if (!item || item.sold || state.money < item.price || state.jokers.length >= 5) return;
+            state.money -= item.price;
+            item.sold = true;
+            state.jokers.push({ ...item });
+            if (!records.discoveredJokers.includes(item.id)) {
+              records.discoveredJokers.push(item.id);
+              persistSave();
+            }
+            Sound.coin();
+            showToast(`¡Compraste ${item.name}!`, item.icon);
+            renderShop();
+          });
+        });
+
+        // 2 Consumibles
+        const cGrid = $('shop-consumables-grid');
+        cGrid.innerHTML = state.shopConsumables.map((c, idx) => {
+          const canBuy = !c.sold && state.money >= c.cost;
+          return `
+            <div style="background:#FCFBF7;color:#1E293B;border-radius:18px;padding:14px 16px;border:3px solid ${c.sold ? '#CBD5E1' : '#8B5CF6'};opacity:${c.sold ? '0.55' : '1'};display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 20px rgba(0,0,0,0.18);">
+              <div style="display:flex;align-items:flex-start;gap:12px;">
+                <div style="width:44px;height:44px;border-radius:12px;background:#EDE9FE;color:#5B21B6;font-size:1.4rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${c.icon}</div>
+                <div>
+                  <div class="font-display" style="font-size:1.05rem;font-weight:700;color:#0F172A;">${c.name}</div>
+                  <div style="font-size:0.8rem;color:#475569;line-height:1.35;margin-top:2px;">${c.desc}</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-purple btn-sm shop-buy-c" data-idx="${idx}" ${canBuy ? '' : 'disabled'} style="flex-shrink:0;">
+                ${c.sold ? 'LISTO' : `$${c.cost}`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        cGrid.querySelectorAll('.shop-buy-c').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.idx, 10);
+            const item = state.shopConsumables[idx];
+            if (!item || item.sold || state.money < item.cost) return;
+
+            if (!item.needsCard) {
+              // Yunque Portátil
+              state.money -= item.cost;
+              item.sold = true;
+              state.baseForges++;
+              Sound.forge();
+              showToast('¡Yunque Portátil! +1 uso de Forja permanente por ronda.', '⚒️');
+              renderShop();
+              return;
+            }
+            openConsumableCardPicker(idx);
+          });
+        });
+      }
+
+      function openConsumableCardPicker(consIdx) {
+        const item = state.shopConsumables[consIdx];
+        state.pendingConsumableIdx = consIdx;
+        $('picker-title').textContent = `${item.icon} ${item.name} ($${item.cost})`;
+        $('picker-sub').textContent = item.desc;
+
+        const grid = $('picker-grid');
+        grid.innerHTML = '';
+
+        const sorted = [...state.masterDeck].sort((a, b) => {
+          const pa = a.isPrisma ? -1 : COLOR_KEYS.indexOf(a.colors[0]);
+          const pb = b.isPrisma ? -1 : COLOR_KEYS.indexOf(b.colors[0]);
+          return pa - pb || a.value - b.value;
+        });
+
+        sorted.forEach((card) => {
+          const node = createCardElement(card, 'mini', 'interactive');
+          node.style.cursor = 'pointer';
+          node.addEventListener('click', () => {
+            const target = state.masterDeck.find((c) => c.uid === card.uid);
+            if (!target) return;
+            if (item.id === 'prisma') target.isPrisma = true;
+            if (item.id === 'gold_seal') target.goldSeal = true;
+            if (item.id === 'duplicate') state.masterDeck.push(cloneCard(target));
+
+            state.money -= item.cost;
+            item.sold = true;
+            state.pendingConsumableIdx = null;
+            closeModal('modal-deck-picker');
+            Sound.forge();
+            showToast(`${item.name} aplicado a tu mazo`, item.icon);
+            renderShop();
+          });
+          grid.appendChild(node);
+        });
+
+        Sound.btn();
+        openModal('modal-deck-picker');
+      }
+
+      function advanceAfterShop() {
+        state.blindIdx++;
+        if (state.blindIdx > 2) {
+          state.blindIdx = 0;
+          state.ante++;
+          state.anteBlinds = generateAnteBlinds(state.ante);
+          if (state.ante > records.maxAnte) {
+            records.maxAnte = state.ante;
+            persistSave();
+          }
+        }
+        state.roundNum++;
+        openBlindsScreen();
+      }
+
+      /* -----------------------------------------------------------------------
+         15. RENDERIZADO DE PORTADA, HUD, MESA, GUÍA VISUAL Y RÉCORDS
+         ----------------------------------------------------------------------- */
+      function renderMenu() {
+        setTheme('normal');
+        $('badge-first-time').classList.toggle('hidden', records.tutorialDone);
+
+        document.querySelectorAll('.range-btn').forEach((b) => {
+          b.classList.toggle('selected', parseInt(b.dataset.range, 10) === state.selectedRange);
+        });
+
+        const deckGrid = $('menu-decks');
+        deckGrid.innerHTML = '';
+        DECKS.forEach((d) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `opt-card ${state.selectedDeckId === d.id ? 'selected' : ''}`;
+          btn.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:1.35rem;">${d.icon}</span>
+              <span class="pill-tag" style="background:#FEF3C7;color:#78350F;font-size:0.68rem;">${d.badge}</span>
+            </div>
+            <div style="font-weight:800;font-size:0.95rem;color:#0F172A;margin-top:6px;">${d.name}</div>
+            <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.35;">${d.desc}</div>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedDeckId = d.id;
+            Sound.btn();
+            renderMenu();
+          });
+          deckGrid.appendChild(btn);
+        });
+
+        const acc = records.totalForgesAtt > 0 ? Math.round((records.totalForgesOk / records.totalForgesAtt) * 100) : 100;
+        $('menu-records-strip').innerHTML = `
+          <span>🏆 Mejor mano: <strong class="font-mono" style="color:#0F172A;">${records.bestHand.toLocaleString('es-CL')}</strong></span>
+          <span>🔥 Mejor racha: <strong class="font-mono" style="color:#D97706;">${records.bestStreak}</strong></span>
+          <span>🎯 Precisión: <strong class="font-mono" style="color:#059669;">${acc}%</strong></span>
+        `;
+      }
+
+      function renderAll() {
+        renderTopHud();
+        renderJokersRow();
+        renderChainZone();
+        renderHand();
+        renderActionBar();
+        updateTutorialBarUI();
+      }
+
+      function renderProgressOnly() {
+        $('hud-score').textContent = state.roundScore.toLocaleString('es-CL');
+        const pct = Math.min(100, Math.round((state.roundScore / Math.max(1, state.targetScore)) * 100));
+        $('hud-progress-fill').style.width = `${pct}%`;
+      }
+
+      function setLiveCalcUI(chips, mult) {
+        const total = Math.round(chips * mult);
+        $('calc-chips').textContent = chips.toLocaleString('es-CL');
+        $('calc-mult').textContent = mult.toLocaleString('es-CL');
+        $('calc-total').textContent = total.toLocaleString('es-CL');
+
+        const remaining = Math.max(0, state.targetScore - state.roundScore);
+        $('live-calc-box').classList.toggle('calc-lethal', total > 0 && total >= remaining);
+      }
+
+      function renderTopHud() {
+        if (state.tutorial.active) {
+          $('hud-ante-pill').textContent = 'TUTORIAL';
+          $('hud-blind-title').textContent = 'Ronda de Práctica';
+          $('boss-alert-bar').classList.add('hidden');
+        } else {
+          $('hud-ante-pill').textContent = state.endless ? `ANTE ${state.ante} ∞` : `ANTE ${state.ante}/3`;
+          if (state.currentBoss) {
+            $('hud-blind-title').textContent = `Jefe: ${state.currentBoss.name}`;
+            $('boss-alert-text').textContent = state.currentBoss.desc;
+            $('boss-alert-bar').classList.remove('hidden');
+          } else {
+            $('hud-blind-title').textContent = state.blindIdx === 0 ? 'Ciega Pequeña' : 'Ciega Grande';
+            $('boss-alert-bar').classList.add('hidden');
+          }
+        }
+
+        $('hud-target').textContent = state.targetScore.toLocaleString('es-CL');
+        renderProgressOnly();
+
+        $('hud-money').textContent = `$${state.money}`;
+        $('hud-deck-cnt').textContent = String(state.drawPile.length);
+        $('hud-hands').textContent = String(state.handsLeft);
+        $('hud-discards').textContent = String(state.discardsLeft);
+        $('hud-forges').textContent = String(state.forgesLeft);
+
+        const streakPill = $('hud-streak-pill');
+        if (state.forgeStreak >= 3) {
+          streakPill.style.background = '#F97316';
+          streakPill.style.color = '#FFFFFF';
+          $('hud-streak-text').textContent = `${state.forgeStreak} CALIENTE`;
+        } else {
+          streakPill.style.background = 'rgba(255,255,255,0.16)';
+          streakPill.style.color = '#FFFFFF';
+          $('hud-streak-text').textContent = `${state.forgeStreak}/3`;
+        }
+
+        if (!state.isBusy) {
+          const prev = computeLivePreview();
+          setLiveCalcUI(prev.chips, prev.mult);
+        }
+      }
+
+      function renderJokersRow() {
+        $('hud-jokers-cnt').textContent = `${state.jokers.length}/5`;
+        const row = $('jokers-row');
+        row.innerHTML = '';
+
+        for (let i = 0; i < 5; i++) {
+          const j = state.jokers[i];
+          if (j) {
+            const el = document.createElement('div');
+            el.className = 'joker-chip';
+            el.style.borderColor = j.color;
+            el.dataset.jidx = String(i);
+            el.tabIndex = 0;
+            el.innerHTML = `
+              <span style="font-size:1.35rem;flex-shrink:0;">${j.icon}</span>
+              <div style="min-width:0;line-height:1.15;">
+                <div style="font-size:0.76rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${j.name}</div>
+                <div style="font-size:0.65rem;font-weight:700;color:${j.color};">${j.rarity}</div>
+              </div>
+              <div class="joker-popover">
+                <div style="font-weight:800;font-size:0.84rem;display:flex;justify-content:space-between;">
+                  <span>${j.icon} ${j.name}</span>
+                  <span class="font-mono" style="color:#059669;">$${j.cost}</span>
+                </div>
+                <div style="font-size:0.78rem;color:#475569;margin-top:4px;line-height:1.35;">${j.desc}</div>
+              </div>
+            `;
+            row.appendChild(el);
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'joker-chip-empty';
+            empty.textContent = 'Espacio libre';
+            row.appendChild(empty);
+          }
+        }
+      }
+
+      function renderChainZone() {
+        const cont = $('chain-cards-row');
+        cont.innerHTML = '';
+        $('btn-clear-chain').classList.toggle('hidden', state.chain.length === 0 || state.isBusy);
+
+        if (state.chain.length === 0) {
+          cont.innerHTML = `
+            <div style="text-align:center;color:rgba(255,255,255,0.72);font-size:0.9rem;font-weight:600;padding:12px;">
+              Haz clic en cartas de tu mano para formar tu cadena aquí
+            </div>
+          `;
+          $('chain-next-hint').textContent = 'Conecta cartas que coincidan en Color o Número.';
+          $('chain-sub-right').textContent = '';
+          return;
+        }
+
+        state.chain.forEach((card, idx) => {
+          if (idx > 0) {
+            const conn = getConnectionInfo(state.chain[idx - 1], card);
+            const connEl = document.createElement('div');
+            connEl.className = 'chain-connector';
+            connEl.innerHTML = `
+              <span style="color:#FDE047;font-weight:900;font-size:1.1rem;line-height:1;">➔</span>
+              <span class="connector-pill">${conn.label}</span>
+            `;
+            cont.appendChild(connEl);
+          }
+          const node = createCardElement(card, 'sm', 'interactive');
+          node.title = 'Clic para devolver esta carta a tu mano';
+          node.addEventListener('click', () => onChainCardClick(idx));
+          cont.appendChild(node);
+        });
+
+        const last = state.chain[state.chain.length - 1];
+        const nextText = last.isPrisma
+          ? '★ Cualquier color'
+          : `${last.colors.map((k) => `${COLORS[k].shape} ${COLORS[k].name}`).join(' / ')} o #${last.value}`;
+        $('chain-next-hint').textContent = `Cadena de ${state.chain.length} ${state.chain.length === 1 ? 'carta' : 'cartas'} lista.`;
+        $('chain-sub-right').textContent = `Siguiente válida: ${nextText}`;
+      }
+
+      function renderHand() {
+        const row = $('hand-row');
+        row.innerHTML = '';
+        $('hand-count-txt').textContent = `Mano: ${state.hand.length}/${getCurrentHandLimit()}`;
+
+        const last = state.chain[state.chain.length - 1] || null;
+        const tutHalos = getTutorialHaloSet();
+        const total = state.hand.length;
+
+        state.hand.forEach((card, idx) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'hand-card-slot';
+          const center = idx - (total - 1) / 2;
+          wrap.style.transform = `translateY(${Math.abs(center) * 1.5}px) rotate(${center * 1.1}deg)`;
+          wrap.style.zIndex = String(idx + 1);
+
+          let extra = 'interactive';
+          if (state.mode === 'discard') {
+            if (state.discardSel.has(card.uid)) extra += ' state-discard';
+          } else if (last) {
+            extra += getConnectionInfo(last, card).valid ? ' state-connectable' : ' state-dimmed';
+          }
+
+          if (tutHalos.has(card.uid)) extra += ' tut-halo';
+
+          const node = createCardElement(card, 'normal', extra);
+          node.addEventListener('click', () => onHandCardClick(card.uid));
+          wrap.appendChild(node);
+          row.appendChild(wrap);
+        });
+      }
+
+      function renderActionBar() {
+        const badge = $('mode-indicator');
+        if (state.mode === 'discard') {
+          badge.textContent = `Modo Descarte (${state.discardSel.size} sel.)`;
+          badge.style.background = '#EF4444';
+          badge.style.color = '#FFFFFF';
+        } else {
+          badge.textContent = 'Modo Cadena';
+          badge.style.background = '#10B981';
+          badge.style.color = '#052E16';
+        }
+
+        const playBtn = $('btn-play-chain');
+        playBtn.disabled = state.chain.length === 0 || state.handsLeft <= 0 || state.isBusy;
+        playBtn.textContent = state.chain.length > 0 ? `▶ JUGAR CADENA (${state.chain.length})` : '▶ JUGAR CADENA';
+
+        const forgeBtn = $('btn-open-forge');
+        forgeBtn.disabled = state.forgesLeft <= 0 || state.isBusy || state.hand.length + state.chain.length < 2;
+        forgeBtn.textContent = `⚒ FORJAR (${state.forgesLeft})`;
+
+        const discBtn = $('btn-discard-mode');
+        discBtn.disabled = state.isBusy || (state.mode !== 'discard' && state.discardsLeft <= 0);
+        if (state.mode === 'discard') {
+          discBtn.textContent = state.discardSel.size > 0 ? `✕ DESCARTAR (${state.discardSel.size})` : '↩ CANCELAR';
+        } else {
+          discBtn.textContent = `✕ DESCARTAR (${state.discardsLeft})`;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         16. MODALES AUXILIARES: GUÍA VISUAL, MAZO, RÉCORDS Y FIN DE PARTIDA
+         ----------------------------------------------------------------------- */
+      function renderRulesTab(tabId) {
+        document.querySelectorAll('.guide-tab').forEach((t) => {
+          t.classList.toggle('active', t.dataset.tab === tabId);
+        });
+        const box = $('rules-tab-content');
+        if (tabId === 'chains') box.innerHTML = Diagrams.chains();
+        else if (tabId === 'points') box.innerHTML = Diagrams.points();
+        else if (tabId === 'forge') box.innerHTML = Diagrams.forge();
+        else box.innerHTML = Diagrams.shopAndJokers();
+      }
+
+      function openDeckModal() {
+        const inRound = state.screen === 'game';
+        const list = inRound ? state.drawPile : state.masterDeck;
+        $('deck-modal-sub').textContent = inRound
+          ? `Quedan ${state.drawPile.length} cartas en el mazo por robar (${state.hand.length} en mano, ${state.discardPile.length} descartadas)`
+          : `Mazo completo actual: ${state.masterDeck.length} cartas`;
+
+        const body = $('deck-modal-body');
+        body.innerHTML = '';
+
+        const groups = { prisma: [], red: [], blue: [], green: [], amber: [] };
+        list.forEach((c) => {
+          if (c.isPrisma) groups.prisma.push(c);
+          else groups[c.colors[0]].push(c);
+        });
+
+        const sections = [
+          { k: 'prisma', label: '★ Cartas Prisma (Multicolor)', col: '#7C3AED' },
+          { k: 'red',    label: '● Rojo',     col: '#E63946' },
+          { k: 'blue',   label: '▲ Azul',     col: '#2563EB' },
+          { k: 'green',  label: '■ Verde',    col: '#059669' },
+          { k: 'amber',  label: '◆ Amarillo', col: '#D97706' },
+        ];
+
+        sections.forEach((s) => {
+          const arr = groups[s.k].sort((a, b) => a.value - b.value);
+          if (s.k === 'prisma' && arr.length === 0) return;
+          const sec = document.createElement('div');
+          sec.innerHTML = `<div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:${s.col};margin-bottom:8px;">${s.label} (${arr.length})</div>`;
+          const flex = document.createElement('div');
+          flex.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+          if (arr.length === 0) {
+            flex.innerHTML = '<span style="font-size:0.82rem;color:#64748B;">No quedan cartas de este color por robar.</span>';
+          } else {
+            arr.forEach((c) => flex.appendChild(createCardElement(c, 'mini')));
+          }
+          sec.appendChild(flex);
+          body.appendChild(sec);
+        });
+
+        Sound.btn();
+        openModal('modal-deck');
+      }
+
+      function openRecordsModal() {
+        const acc = records.totalForgesAtt > 0 ? Math.round((records.totalForgesOk / records.totalForgesAtt) * 100) : 100;
+        const found = new Set(records.discoveredJokers);
+
+        $('records-body').innerHTML = `
+          <div class="choice-grid-4" style="margin-bottom:16px;">
+            <div class="diagram-box" style="padding:12px;text-align:center;">
+              <div style="font-size:0.68rem;font-weight:800;color:#64748B;text-transform:uppercase;">Mejor Jugada</div>
+              <div class="font-mono" style="font-size:1.35rem;font-weight:800;color:#2563EB;">${records.bestHand.toLocaleString('es-CL')}</div>
+            </div>
+            <div class="diagram-box" style="padding:12px;text-align:center;">
+              <div style="font-size:0.68rem;font-weight:800;color:#64748B;text-transform:uppercase;">Ante Máximo</div>
+              <div class="font-mono" style="font-size:1.35rem;font-weight:800;color:#059669;">${records.maxAnte}</div>
+            </div>
+            <div class="diagram-box" style="padding:12px;text-align:center;">
+              <div style="font-size:0.68rem;font-weight:800;color:#64748B;text-transform:uppercase;">Racha Forja</div>
+              <div class="font-mono" style="font-size:1.35rem;font-weight:800;color:#D97706;">${records.bestStreak} 🔥</div>
+            </div>
+            <div class="diagram-box" style="padding:12px;text-align:center;">
+              <div style="font-size:0.68rem;font-weight:800;color:#64748B;text-transform:uppercase;">Precisión</div>
+              <div class="font-mono" style="font-size:1.35rem;font-weight:800;color:#E63946;">${acc}%</div>
+            </div>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:#64748B;margin-bottom:10px;">
+            Colección de Comodines (${found.size} / ${JOKER_POOL.length})
+          </div>
+          <div class="choice-grid-3">
+            ${JOKER_POOL.map((j) => {
+              const ok = found.has(j.id);
+              return `
+                <div style="background:${ok ? '#FFFFFF' : '#F1F5F9'};border:2px solid ${ok ? j.color : '#E2E8F0'};border-radius:14px;padding:11px;opacity:${ok ? '1' : '0.68'};">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:1.4rem;">${ok ? j.icon : '❓'}</span>
+                    <span class="pill-tag" style="background:#F1F5F9;color:#475569;font-size:0.65rem;">${ok ? j.rarity : 'Sin descubrir'}</span>
+                  </div>
+                  <div style="font-weight:800;font-size:0.86rem;color:#0F172A;margin-top:4px;">${ok ? j.name : '???'}</div>
+                  <div style="font-size:0.74rem;color:#475569;margin-top:2px;line-height:1.3;">${ok ? j.desc : 'Cómpralo en la Tienda para desbloquearlo.'}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        Sound.btn();
+        openModal('modal-records');
+      }
+
+      function openEndgame(victory) {
+        const acc = state.runStats.forgesAtt > 0 ? Math.round((state.runStats.forgesOk / state.runStats.forgesAtt) * 100) : 100;
+        $('end-header').style.background = victory ? '#059669' : '#BE123C';
+        $('end-title').textContent = victory ? '👑 ¡VICTORIA MAGISTRAL!' : 'Fin de la Partida';
+        $('end-sub').textContent = victory
+          ? '¡Superaste los 3 Antes (9 rondas)! Puedes continuar en Modo Infinito.'
+          : `Llegaste hasta Ante ${state.ante}, Ronda ${state.roundNum}. ¡Inténtalo con una nueva estrategia!`;
+
+        $('end-best').textContent = state.runStats.bestHand.toLocaleString('es-CL');
+        $('end-rounds').textContent = String(state.runStats.roundsWon);
+        $('end-streak').textContent = `${state.bestRunStreak} 🔥`;
+        $('end-acc').textContent = `${acc}%`;
+
+        $('btn-end-endless').classList.toggle('hidden', !victory);
+        if (!victory) Sound.lose();
+        openModal('modal-endgame');
+      }
+
+      function continueEndless() {
+        state.endless = true;
+        closeModal('modal-endgame');
+        const gain = 8 + state.handsLeft + Math.min(5, Math.floor(state.money * 0.2));
+        state.money += gain;
+        openShop();
+      }
+
+      /* -----------------------------------------------------------------------
+         17. ENLACE DE EVENTOS Y TECLADO
+         ----------------------------------------------------------------------- */
+      // Portada
+      document.querySelectorAll('.range-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedRange = parseInt(btn.dataset.range, 10);
+          Sound.btn();
+          renderMenu();
+        });
+      });
+      $('btn-menu-tutorial').addEventListener('click', () => { Sound.btn(); startInteractiveTutorial(); });
+      $('btn-menu-play').addEventListener('click', () => { Sound.btn(); startNewGame(); });
+      $('btn-menu-rules').addEventListener('click', () => { Sound.btn(); renderRulesTab('chains'); openModal('modal-rules'); });
+      $('btn-menu-records').addEventListener('click', openRecordsModal);
+
+      // Ciegas
+      $('btn-blinds-deck').addEventListener('click', openDeckModal);
+      $('btn-blinds-rules').addEventListener('click', () => { Sound.btn(); renderRulesTab('chains'); openModal('modal-rules'); });
+      $('btn-blinds-menu').addEventListener('click', () => { Sound.btn(); showScreen('menu'); renderMenu(); });
+
+      // HUD Juego
+      $('btn-hud-deck').addEventListener('click', openDeckModal);
+      $('btn-hud-sound').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        $('btn-hud-sound').textContent = state.soundOn ? '🔊' : '🔇';
+        if (state.soundOn) Sound.btn();
+      });
+      $('btn-hud-rules').addEventListener('click', () => { Sound.btn(); renderRulesTab('chains'); openModal('modal-rules'); });
+      $('btn-hud-exit').addEventListener('click', () => { if (!state.isBusy) { Sound.btn(); openModal('modal-exit'); } });
+
+      // Tutorial Saltar
+      $('btn-tut-skip-modal').addEventListener('click', skipTutorial);
+      $('btn-tut-skip-bar').addEventListener('click', skipTutorial);
+
+      // Mesa
+      $('btn-clear-chain').addEventListener('click', clearChainToHand);
+      $('btn-sort-color').addEventListener('click', () => sortHand('color'));
+      $('btn-sort-number').addEventListener('click', () => sortHand('number'));
+      $('btn-play-chain').addEventListener('click', playChain);
+      $('btn-open-forge').addEventListener('click', openForgeModal);
+      $('btn-discard-mode').addEventListener('click', toggleDiscardMode);
+
+      // Modal Forja
+      $('btn-forge-close').addEventListener('click', closeForgeModal);
+      $('forge-slot-a').addEventListener('click', () => {
+        if (state.forgeSlotA && !state.isBusy) { state.forgeSlotA = null; state.forgeOp = null; Sound.unpick(); renderForgeModal(); }
+      });
+      $('forge-slot-b').addEventListener('click', () => {
+        if (state.forgeSlotB && !state.isBusy) { state.forgeSlotB = null; state.forgeOp = null; Sound.unpick(); renderForgeModal(); }
+      });
+      $('btn-forge-swap').addEventListener('click', () => {
+        if (state.isBusy) return;
+        [state.forgeSlotA, state.forgeSlotB] = [state.forgeSlotB, state.forgeSlotA];
+        state.forgeOp = null;
+        Sound.pick();
+        renderForgeModal();
+      });
+      document.querySelectorAll('.forge-op-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.isBusy) return;
+          state.forgeOp = btn.dataset.op;
+          $('forge-input').value = '';
+          $('forge-error-msg').textContent = '';
+          Sound.btn();
+          renderForgeModal();
+        });
+      });
+      document.querySelectorAll('.numpad-key').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inp = $('forge-input');
+          if (inp.disabled || inp.value.length >= 5) return;
+          inp.value += btn.dataset.d;
+          Sound.pick();
+          inp.focus();
+        });
+      });
+      $('btn-forge-bksp').addEventListener('click', () => {
+        const inp = $('forge-input');
+        if (inp.disabled) return;
+        inp.value = inp.value.slice(0, -1);
+        Sound.unpick();
+        inp.focus();
+      });
+      $('btn-forge-submit').addEventListener('click', submitForge);
+      $('forge-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitForge(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeForgeModal(); }
+      });
+
+      // Guía Visual Pestañas
+      document.querySelectorAll('.guide-tab').forEach((t) => {
+        t.addEventListener('click', () => { Sound.btn(); renderRulesTab(t.dataset.tab); });
+      });
+      $('btn-rules-close').addEventListener('click', () => closeModal('modal-rules'));
+
+      // Recompensa y Tienda
+      $('btn-reward-shop').addEventListener('click', () => { Sound.coin(); openShop(); });
+      $('btn-shop-reroll').addEventListener('click', () => {
+        if (state.money < 3) return;
+        state.money -= 3;
+        Sound.coin();
+        generateShopStock();
+        renderShop();
+      });
+      $('btn-shop-deck').addEventListener('click', openDeckModal);
+      $('btn-shop-next').addEventListener('click', () => { Sound.btn(); advanceAfterShop(); });
+      $('btn-picker-cancel').addEventListener('click', () => { state.pendingConsumableIdx = null; closeModal('modal-deck-picker'); });
+
+      // Otros modales
+      $('btn-deck-close').addEventListener('click', () => closeModal('modal-deck'));
+      $('btn-records-close').addEventListener('click', () => closeModal('modal-records'));
+      $('btn-end-endless').addEventListener('click', () => { Sound.btn(); continueEndless(); });
+      $('btn-end-retry').addEventListener('click', () => { Sound.btn(); startNewGame(); });
+      $('btn-end-menu').addEventListener('click', () => { Sound.btn(); closeAllModals(); showScreen('menu'); renderMenu(); });
+
+      // Pausa / Opciones
+      $('btn-exit-resume').addEventListener('click', () => closeModal('modal-exit'));
+      $('btn-exit-tutorial').addEventListener('click', () => { Sound.btn(); startInteractiveTutorial(); });
+      $('btn-exit-restart').addEventListener('click', () => { Sound.btn(); startNewGame(); });
+      $('btn-exit-menu').addEventListener('click', () => { Sound.btn(); closeAllModals(); showScreen('menu'); renderMenu(); });
+
+      // Tecla Escape para cerrar modales secundarios
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || state.isBusy) return;
+        ['modal-rules', 'modal-deck', 'modal-records', 'modal-exit', 'modal-deck-picker'].forEach((id) => {
+          if (!$(id).classList.contains('hidden')) closeModal(id);
+        });
+      });
+
+      // Arranque
+      renderMenu();
+      showScreen('menu');
+    })();
+  </script>
+</body>
+</html>
